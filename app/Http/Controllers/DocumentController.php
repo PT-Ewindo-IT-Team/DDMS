@@ -1,0 +1,294 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Document;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+
+class DocumentController extends Controller
+{
+    public function upload(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|string|max:255',
+            'description' => 'required|string',
+            'document_type' => 'required|string',
+            'access_setting' => 'required|string',
+            'security_level' => 'required|string',
+            'file' => 'required|file|extensions:pdf',
+        ]);
+
+        $file = $request->file('file');
+        $originalFilename = $file->getClientOriginalName();
+        $path = $file->store('documents', 'public');
+
+        // Bikin kode unik buat dokumen
+        $prefix = strtoupper(substr($request->category, 0, 3));
+        $dateStr = date('Ymd');
+        $randNum = rand(1000, 9999);
+        $docCode = "{$prefix}-{$dateStr}-{$randNum}";
+
+        $document = Document::create([
+            'document_code'          => $docCode,
+            'title'                  => $request->title,
+            'category'               => $request->category,
+            'manual_document_number' => $request->manual_document_number,
+            'description'            => $request->description,
+            'date_created'           => $request->date_created,
+            'date_expiry'            => $request->date_expiry,
+            'document_type'          => $request->document_type,
+            'access_setting'         => $request->access_setting,
+            'department'             => $request->department,
+            'folder'                 => $request->folder,
+            'security_level'         => $request->security_level,
+            'file_path'              => $path,
+            'original_filename'      => $originalFilename,
+            'created_by'             => Auth::id() ?? 1,
+            'keywords'               => $request->keywords,
+            'revision'               => 0,
+            'source_type'            => 'Uploaded',
+            'authorized_users'       => $request->authorized_users
+                                        ? json_decode($request->authorized_users, true)
+                                        : [],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'document' => $document
+        ]);
+    }
+
+    public function storeCreated(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|string|max:255',
+            'description' => 'required|string',
+            'document_type' => 'required|string',
+            'access_setting' => 'required|string',
+            'security_level' => 'required|string',
+            'template' => 'required|string',
+        ]);
+
+        // Bikin file bohongan buat dokumen yang di-create
+        $fileName = 'created_' . Str::slug($request->title) . '_' . uniqid() . '.txt';
+        $path = 'documents/' . $fileName;
+        $fileContent = "=========================================\n";
+        $fileContent .= "DOCUMENT CREATED FROM TEMPLATE\n";
+        $fileContent .= "=========================================\n";
+        $fileContent .= "Template Name: " . $request->template . "\n";
+        $fileContent .= "Title: " . $request->title . "\n";
+        $fileContent .= "Category: " . $request->category . "\n";
+        $fileContent .= "Description: " . $request->description . "\n";
+        $fileContent .= "Date Created: " . ($request->date_created ?? date('Y-m-d')) . "\n";
+        $fileContent .= "Security Level: " . $request->security_level . "\n";
+        $fileContent .= "Created By: " . (Auth::user()->name ?? 'System') . "\n";
+        $fileContent .= "=========================================\n";
+
+        Storage::disk('public')->put($path, $fileContent);
+        $originalFilename = Str::slug($request->title) . '.txt';
+
+        // Bikin kode unik buat dokumen
+        $prefix = strtoupper(substr($request->category, 0, 3));
+        $dateStr = date('Ymd');
+        $randNum = rand(1000, 9999);
+        $docCode = "{$prefix}-{$dateStr}-{$randNum}";
+
+        $document = Document::create([
+            'document_code' => $docCode,
+            'title' => $request->title,
+            'category' => $request->category,
+            'manual_document_number' => $request->manual_document_number,
+            'description' => $request->description,
+            'date_created' => $request->date_created,
+            'date_expiry' => $request->date_expiry,
+            'document_type' => $request->document_type,
+            'access_setting' => $request->access_setting,
+            'department' => $request->department,
+            'folder' => $request->folder,
+            'security_level' => $request->security_level,
+            'file_path' => $path,
+            'original_filename' => $originalFilename,
+            'created_by' => Auth::id() ?? 1,
+            'keywords' => $request->keywords,
+            'revision' => 0,
+            'source_type' => 'Created',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'document' => $document
+        ]);
+    }
+
+    public function destroy($id)
+    {
+        $document = Document::findOrFail($id);
+
+        // Hapus file fisik dari storage
+        if (Storage::disk('public')->exists($document->file_path)) {
+            Storage::disk('public')->delete($document->file_path);
+        }
+
+        $document->delete();
+
+        return response()->json([
+            'success' => true
+        ]);
+    }
+
+    public function download($id)
+    {
+        $document = Document::findOrFail($id);
+
+        if ($document->access_setting !== 'Allow Download') {
+            abort(403, 'This document is view-only.');
+        }
+
+        $path = Storage::disk('public')->path($document->file_path);
+
+        if (!file_exists($path)) {
+            abort(404, 'File not found.');
+        }
+
+        return response()->download($path, $document->original_filename);
+    }
+
+    public function viewFile($id)
+    {
+        $document = Document::findOrFail($id);
+
+        $userId = Auth::id();
+        $isCreator = $document->created_by === $userId;
+        $isAuthorized = true;
+        
+        if ($document->security_level === 'Confidential' || $document->security_level === 'Top Secret') {
+            $authorized = $document->authorized_users ?? [];
+            if (!$isCreator && !in_array($userId, $authorized)) {
+                $isAuthorized = false;
+            }
+        }
+        
+        if (!$isAuthorized) {
+            abort(403, 'You are not authorized to view this document.');
+        }
+
+        $path = Storage::disk('public')->path($document->file_path);
+
+        if (!file_exists($path)) {
+            abort(404, 'File not found.');
+        }
+
+        return response()->file($path, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $document->original_filename . '"'
+        ]);
+    }
+
+    /**
+     * Catat user yang buka dokumen ini.
+     * Dipanggil dari JS waktu user klik detail dokumen.
+     */
+    public function recordView($id)
+    {
+        $document = Document::findOrFail($id);
+
+        $document->last_seen_by = Auth::id();
+        $document->last_seen_at = now();
+        $document->save();
+
+        return response()->json([
+            'success'        => true,
+            'last_seen_by'   => Auth::id(),
+            'last_seen_name' => Auth::user()->name,
+            'last_seen_at'   => $document->last_seen_at->toISOString(),
+        ]);
+    }
+
+    /**
+     * Cari user berdasarkan nama/role buat form tambah user.
+     */
+    public function searchUsers(Request $request)
+    {
+        $query = $request->get('q', '');
+        $currentUserId = Auth::id();
+
+        $users = \App\Models\User::where('id', '!=', $currentUserId)
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                  ->orWhere('role', 'like', "%{$query}%");
+            })
+            ->select('id', 'name', 'role')
+            ->orderBy('name')
+            ->limit(10)
+            ->get();
+
+        return response()->json($users);
+    }
+
+    /**
+     * Konfirmasi terima dokumen (handover).
+     * Simpan ID user dan set first_accessed_at kalau belum ada.
+     */
+    public function confirmHandover($id)
+    {
+        $document = Document::findOrFail($id);
+        $userId   = Auth::id();
+
+        // Pastiin user ini beneran ada di list authorized
+        $authorizedUsers = $document->authorized_users ?? [];
+        if (!in_array($userId, $authorizedUsers)) {
+            return response()->json(['success' => false, 'message' => 'Not authorized'], 403);
+        }
+
+        // Masukin ke list konfirmasi (cegah double)
+        $confirmedBy = $document->handover_confirmed_by ?? [];
+        if (!in_array($userId, $confirmedBy)) {
+            $confirmedBy[] = $userId;
+        }
+        $document->handover_confirmed_by = $confirmedBy;
+
+        // Catat waktu pertama kali dibuka
+        if (!$document->first_accessed_at) {
+            $document->first_accessed_at = now();
+        }
+
+        // Update last seen sekalian
+        $document->last_seen_by = $userId;
+        $document->last_seen_at = now();
+
+        $document->save();
+
+        // Load relasi biar return response-nya komplit
+        $document->load('creator', 'lastSeenBy');
+
+        return response()->json([
+            'success'              => true,
+            'confirmed_at'         => now()->toISOString(),
+            'first_accessed_at'    => $document->first_accessed_at->toISOString(),
+            'document'             => $document,
+        ]);
+    }
+
+    /**
+     * Ambil semua dokumen yang di-share ke user ini.
+     */
+    public function forMe()
+    {
+        $userId    = Auth::id();
+        $documents = Document::with('creator')
+            ->whereNotNull('authorized_users')
+            ->get()
+            ->filter(function ($doc) use ($userId) {
+                $authorized = $doc->authorized_users ?? [];
+                return in_array($userId, $authorized);
+            })
+            ->values();
+
+        return response()->json($documents);
+    }
+}
