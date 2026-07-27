@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Document extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'document_code',
@@ -70,5 +72,46 @@ class Document extends Model
     public function lastSeenBy()
     {
         return $this->belongsTo(User::class, 'last_seen_by');
+    }
+
+    /**
+     * Batasi dokumen sesuai hak akses department user.
+     *
+     * Aturan:
+     *  - QMS & Manager  : lihat semua department
+     *  - Role lain      : hanya department sendiri, ditambah dokumen miliknya
+     *                     dan dokumen yang di-share ke dia
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole(['QMS', 'Manager'])) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($user) {
+            if (! empty($user->department)) {
+                $q->where('department', $user->department);
+            }
+
+            $q->orWhere('created_by', $user->id);
+            $q->orWhereJsonContains('authorized_users', $user->id);
+        });
+    }
+
+    /**
+     * Filter berdasarkan security level.
+     * Open boleh semua; Confidential/Top Secret hanya buat creator
+     * dan user yang ada di authorized_users.
+     */
+    public function scopeSecurityVisibleTo(Builder $query, User $user): Builder
+    {
+        return $query->where(function (Builder $q) use ($user) {
+            $q->where('security_level', 'Open')
+              ->orWhere('created_by', $user->id)
+              ->orWhere(function (Builder $q2) use ($user) {
+                  $q2->whereIn('security_level', ['Confidential', 'Top Secret'])
+                     ->whereJsonContains('authorized_users', $user->id);
+              });
+        });
     }
 }

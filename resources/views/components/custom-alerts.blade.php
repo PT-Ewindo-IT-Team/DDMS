@@ -347,145 +347,6 @@
         align-items: center;
     }
 
-    /* PIN Required Modal */
-    .pin-card {
-        background: #ffffff;
-        border-radius: 16px;
-        width: 380px;
-        max-width: 95vw;
-        overflow: hidden;
-        box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.15), 0 8px 16px -4px rgba(0, 0, 0, 0.08);
-        transform: scale(0.9);
-        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-        font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
-    .custom-alert-overlay.show .pin-card {
-        transform: scale(1);
-    }
-    .pin-card-header {
-        background: #ffffff;
-        padding: 2.25rem 1.5rem 2rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .pin-icon-ring {
-        width: 68px;
-        height: 68px;
-        background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #ef4444;
-        border: 2px solid #fecaca;
-    }
-    .pin-card-body {
-        padding: 1.75rem 1.75rem 1.75rem;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-    }
-    .pin-title {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 0.5rem 0;
-    }
-    .pin-subtitle {
-        font-size: 0.875rem;
-        color: #3b82f6;
-        line-height: 1.6;
-        margin: 0 0 1.5rem 0;
-        font-weight: 500;
-    }
-    .pin-inputs-row {
-        display: flex;
-        gap: 0.5rem;
-        margin-bottom: 0.75rem;
-        justify-content: center;
-    }
-    .pin-digit-input {
-        width: 46px;
-        height: 54px;
-        border: 1.5px solid #e2e8f0;
-        border-radius: 10px;
-        background-color: #ffffff;
-        text-align: center;
-        font-size: 1.4rem;
-        font-weight: 700;
-        color: #0f172a;
-        outline: none;
-        transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
-        font-family: inherit;
-        caret-color: transparent;
-    }
-    .pin-digit-input:focus {
-        border-color: #3b82f6;
-        background-color: #eff6ff;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-    }
-    .pin-error-msg {
-        font-size: 0.8rem;
-        color: #ef4444;
-        margin: 0 0 0.25rem;
-        font-weight: 500;
-    }
-    .pin-actions {
-        display: flex;
-        gap: 0.75rem;
-        width: 100%;
-        margin-top: 1rem;
-    }
-    .pin-btn-cancel {
-        flex: 1;
-        padding: 0.75rem 1rem;
-        background-color: #f1f5f9;
-        color: #475569;
-        border: none;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.875rem;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        font-family: inherit;
-    }
-    .pin-btn-cancel:hover {
-        background-color: #e2e8f0;
-        color: #334155;
-    }
-    .pin-btn-verify {
-        flex: 1;
-        padding: 0.75rem 1rem;
-        background-color: #3b82f6;
-        color: #ffffff;
-        border: none;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 0.875rem;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        font-family: inherit;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.375rem;
-    }
-    .pin-btn-verify:hover {
-        background-color: #2563eb;
-    }
-    @keyframes pinShake {
-        0%, 100% { transform: translateX(0); }
-        20%  { transform: translateX(-8px); }
-        40%  { transform: translateX(8px); }
-        60%  { transform: translateX(-5px); }
-        80%  { transform: translateX(5px); }
-    }
-    .pin-inputs-row.shake {
-        animation: pinShake 0.45s ease;
-    }
 </style>
 
 <!-- HTML Structure for Custom Dialog Modal -->
@@ -532,44 +393,6 @@
         
         <div class="restricted-actions">
             <button id="restricted-close-btn" class="restricted-btn">Understood</button>
-        </div>
-    </div>
-</div>
-
-<!-- HTML Structure for PIN Required Modal -->
-<div id="pin-modal" class="custom-alert-overlay">
-    <div class="pin-card">
-        <!-- Header banner with icon -->
-        <div class="pin-card-header">
-            <div class="pin-icon-ring">
-                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                </svg>
-            </div>
-        </div>
-        <!-- Body -->
-        <div class="pin-card-body">
-            <h3 class="pin-title">PIN Required</h3>
-            <p class="pin-subtitle">Enter your 6-digit PIN to access this Top Secret document</p>
-            <div class="pin-inputs-row" id="pin-inputs-row">
-                <input class="pin-digit-input" type="password" maxlength="1" inputmode="numeric" autocomplete="new-password">
-                <input class="pin-digit-input" type="password" maxlength="1" inputmode="numeric" autocomplete="new-password">
-                <input class="pin-digit-input" type="password" maxlength="1" inputmode="numeric" autocomplete="new-password">
-                <input class="pin-digit-input" type="password" maxlength="1" inputmode="numeric" autocomplete="new-password">
-                <input class="pin-digit-input" type="password" maxlength="1" inputmode="numeric" autocomplete="new-password">
-                <input class="pin-digit-input" type="password" maxlength="1" inputmode="numeric" autocomplete="new-password">
-            </div>
-            <p id="pin-error-msg" class="pin-error-msg" style="display:none;">Incorrect PIN. Please try again.</p>
-            <div class="pin-actions">
-                <button id="pin-cancel-btn" class="pin-btn-cancel">Cancel</button>
-                <button id="pin-verify-btn" class="pin-btn-verify">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        <polyline points="9 11 12 14 22 4"></polyline>
-                    </svg>
-                    Verify
-                </button>
-            </div>
         </div>
     </div>
 </div>
@@ -760,81 +583,15 @@
             };
         };
 
-        // ── PIN Required Modal Controller ──────────────────────────────────
-        const pinModal      = document.getElementById('pin-modal');
-        const pinDocCode    = document.getElementById('pin-doc-code');
-        const pinInputsRow  = document.getElementById('pin-inputs-row');
-        const pinDigitInputs = pinInputsRow
-            ? Array.from(pinInputsRow.querySelectorAll('.pin-digit-input'))
-            : [];
-        const pinVerifyBtn  = document.getElementById('pin-verify-btn');
-        const pinCancelBtn  = document.getElementById('pin-cancel-btn');
-        const pinErrorMsg   = document.getElementById('pin-error-msg');
-        const TOP_SECRET_PIN = '000000';
-        let _pinCallback = null;
-
-        function _closePinModal() {
-            if (pinModal)     pinModal.classList.remove('show');
-            if (pinInputsRow) pinInputsRow.classList.remove('shake');
-            if (pinErrorMsg)  pinErrorMsg.style.display = 'none';
-            pinDigitInputs.forEach(inp => { inp.value = ''; });
-            _pinCallback = null;
-        }
-
-        pinDigitInputs.forEach((input, index) => {
-            input.addEventListener('input', function () {
-                // Allow digits only, one character
-                this.value = this.value.replace(/[^0-9]/g, '').slice(-1);
-                if (this.value && index < pinDigitInputs.length - 1) {
-                    pinDigitInputs[index + 1].focus();
-                }
-                if (pinErrorMsg) pinErrorMsg.style.display = 'none';
-            });
-
-            input.addEventListener('keydown', function (e) {
-                if (e.key === 'Backspace' && !this.value && index > 0) {
-                    pinDigitInputs[index - 1].value = '';
-                    pinDigitInputs[index - 1].focus();
-                }
-                if (e.key === 'Enter' && pinVerifyBtn) {
-                    pinVerifyBtn.click();
-                }
-            });
-        });
-
+        // ── PIN Required Modal ──────────────────────────────────────────────
+        // Implementasi tunggal ada di components/pin-modal.blade.php (openPinModal).
+        // Ini cuma delegasi supaya pemanggil lama (mis. viewMyDoc) tidak perlu diubah.
         window.showPinModal = function (docCode, onSuccess) {
-            if (!pinModal) return;
-            if (pinDocCode) pinDocCode.innerText = docCode;
-            _pinCallback = onSuccess || null;
-            if (pinErrorMsg)  pinErrorMsg.style.display = 'none';
-            if (pinInputsRow) pinInputsRow.classList.remove('shake');
-            pinDigitInputs.forEach(inp => { inp.value = ''; });
-            pinModal.classList.add('show');
-            setTimeout(() => { if (pinDigitInputs[0]) pinDigitInputs[0].focus(); }, 250);
+            if (typeof openPinModal === 'function') {
+                openPinModal(docCode, onSuccess);
+            } else {
+                console.error('pin-modal component belum ter-load');
+            }
         };
-
-        if (pinVerifyBtn) {
-            pinVerifyBtn.addEventListener('click', function () {
-                const entered = pinDigitInputs.map(inp => inp.value).join('');
-                if (entered === TOP_SECRET_PIN) {
-                    const cb = _pinCallback;
-                    _closePinModal();
-                    if (cb) setTimeout(cb, 120);
-                } else {
-                    // Wrong PIN — shake and clear
-                    if (pinInputsRow) {
-                        pinInputsRow.classList.add('shake');
-                        setTimeout(() => pinInputsRow.classList.remove('shake'), 450);
-                    }
-                    if (pinErrorMsg) pinErrorMsg.style.display = 'block';
-                    pinDigitInputs.forEach(inp => { inp.value = ''; });
-                    if (pinDigitInputs[0]) pinDigitInputs[0].focus();
-                }
-            });
-        }
-
-        if (pinCancelBtn) {
-            pinCancelBtn.addEventListener('click', _closePinModal);
-        }
     })();
 </script>

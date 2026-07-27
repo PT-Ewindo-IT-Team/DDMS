@@ -92,12 +92,95 @@ class DocumentCreateAndDeleteTest extends TestCase
             'success' => true,
         ]);
 
-        // Assert file is deleted from storage
-        Storage::disk('public')->assertMissing($filePath);
+        // File fisik sengaja DIPERTAHANKAN sampai job purge jalan
+        Storage::disk('public')->assertExists($filePath);
 
-        // Assert database record is deleted
-        $this->assertDatabaseMissing('documents', [
+        // Row masih ada, tapi deleted_at-nya terisi
+        $this->assertSoftDeleted('documents', [
             'id' => $document->id,
+        ]);
+    }
+
+    public function test_user_cannot_delete_other_users_document(): void
+    {
+        $owner = User::factory()->create(['role' => 'Staff']);
+        $intruder = User::factory()->create(['role' => 'Staff']);
+
+        $document = Document::create([
+            'document_code' => 'SEC-TEST-01',
+            'title' => 'Dokumen Milik Orang Lain',
+            'category' => 'Manual',
+            'description' => 'Test',
+            'document_type' => 'Internal',
+            'access_setting' => 'Allow Download',
+            'security_level' => 'Open',
+            'file_path' => 'documents/dummy.pdf',
+            'original_filename' => 'dummy.pdf',
+            'created_by' => $owner->id,
+        ]);
+
+        $this->actingAs($intruder)
+            ->deleteJson("/documents/{$document->id}")
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('documents', [
+            'id' => $document->id,
+            'deleted_at' => null,
+        ]);
+    }
+
+    public function test_qms_can_delete_any_document(): void
+    {
+        $owner = User::factory()->create(['role' => 'Staff']);
+        $qms = User::factory()->create(['role' => 'QMS']);
+
+        $document = Document::create([
+            'document_code' => 'SEC-TEST-02',
+            'title' => 'Dokumen Milik Staff',
+            'category' => 'Manual',
+            'description' => 'Test',
+            'document_type' => 'Internal',
+            'access_setting' => 'Allow Download',
+            'security_level' => 'Open',
+            'file_path' => 'documents/dummy2.pdf',
+            'original_filename' => 'dummy2.pdf',
+            'created_by' => $owner->id,
+        ]);
+
+        $this->actingAs($qms)
+            ->deleteJson("/documents/{$document->id}")
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertSoftDeleted('documents', ['id' => $document->id]);
+    }
+
+    public function test_manager_cannot_delete_document_outside_department(): void
+    {
+        $owner = User::factory()->create(['role' => 'Staff', 'department' => 'hr']);
+        $manager = User::factory()->create(['role' => 'Manager', 'department' => 'it']);
+
+        $document = Document::create([
+            'document_code' => 'SEC-TEST-03',
+            'title' => 'Dokumen HR',
+            'category' => 'Manual',
+            'description' => 'Test',
+            'document_type' => 'Internal',
+            'access_setting' => 'Allow Download',
+            'security_level' => 'Open',
+            'department' => 'hr',
+            'file_path' => 'documents/dummy3.pdf',
+            'original_filename' => 'dummy3.pdf',
+            'created_by' => $owner->id,
+        ]);
+
+        $this->actingAs($manager)
+            ->deleteJson("/documents/{$document->id}")
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('documents', [
+            'id' => $document->id,
+            'deleted_at' => null,
         ]);
     }
 }

@@ -36,26 +36,39 @@
 </style>
 
 <script>
-let currentPinDocId = null;
+let _pinOnSuccess = null;
 
-function openPinModal(id) {
-    const doc = window.forMeDocuments.find(d => d.id === id);
-    if (!doc) return;
-    currentPinDocId = id;
-    
-    document.getElementById('pin-modal-doc-code').textContent = doc.document_code;
-    
+/**
+ * Buka modal PIN.
+ * @param {string}   docCode   Kode dokumen buat ditampilkan di modal
+ * @param {Function} onSuccess Dipanggil kalau PIN terverifikasi server
+ */
+function openPinModal(docCode, onSuccess) {
+    // Edge case: user belum set PIN → jangan buka modal, arahkan ke profil
+    if (typeof currentUserHasPin !== 'undefined' && !currentUserHasPin) {
+        showAlert(
+            'Anda belum mengatur PIN. Silakan set PIN di halaman profil.',
+            'warning',
+            'PIN Belum Diatur',
+            function () { window.location.href = '/profile'; }
+        );
+        return;
+    }
+
+    _pinOnSuccess = onSuccess || null;
+    document.getElementById('pin-modal-doc-code').textContent = docCode || '—';
+
     const boxes = document.querySelectorAll('.pin-modal-box');
     boxes.forEach(box => box.value = '');
-    
+
     const overlay = document.getElementById('pin-modal-overlay');
     overlay.classList.add('show');
-    
+
     // Ensure Lucide icons are rendered in this modal if dynamically added
     if (window.lucide) {
         lucide.createIcons();
     }
-    
+
     // Focus first input after slight delay to ensure modal is visible
     setTimeout(() => {
         if(boxes[0]) boxes[0].focus();
@@ -64,42 +77,58 @@ function openPinModal(id) {
 
 function closePinModal() {
     document.getElementById('pin-modal-overlay').classList.remove('show');
-    currentPinDocId = null;
+    _pinOnSuccess = null;
 }
 
-function verifyPinAndProceed() {
+async function verifyPinAndProceed() {
     const boxes = document.querySelectorAll('.pin-modal-box');
-    let pin = '';
-    boxes.forEach(box => pin += box.value);
-    
+    const pin = Array.from(boxes).map(b => b.value).join('');
+
     if (pin.length < 6) {
-        if (window.showAlert) showAlert('Please enter a 6-digit PIN', 'warning', 'Incomplete PIN');
-        else alert('Please enter a 6-digit PIN');
+        if (window.showAlert) showAlert('Masukkan 6 digit PIN', 'warning', 'PIN Belum Lengkap');
+        else alert('Masukkan 6 digit PIN');
         return;
     }
-    
-    // In a real application, you would verify this PIN against the backend.
-    // For this prototype, we'll accept '000000' as the correct PIN.
-    if (pin === '000000') {
-        if (window.showAlert) {
-            showAlert('PIN verified successfully', 'success', 'Success');
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    try {
+        const res = await fetch('/pin/verify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ pin }),
+        });
+
+        if (res.status === 429) {
+            showAlert('Terlalu banyak percobaan. Coba lagi satu menit lagi.', 'error', 'Terlalu Banyak Percobaan');
+            boxes.forEach(box => box.value = '');
+            return;
         }
-        
-        const idToPass = currentPinDocId;
-        closePinModal();
-        if (typeof openHandoverModalInternal === 'function') {
-            openHandoverModalInternal(idToPass);
+
+        const data = await res.json();
+
+        if (data.pin_not_set) {
+            closePinModal();
+            showAlert(data.message, 'warning', 'PIN Belum Diatur',
+                function () { window.location.href = '/profile'; });
+            return;
         }
-    } else {
-        if (window.showAlert) {
-            showAlert('Invalid PIN. Please try again.', 'error', 'Authentication Failed');
+
+        if (data.valid) {
+            const cb = _pinOnSuccess;
+            closePinModal();
+            if (typeof cb === 'function') setTimeout(cb, 120);
         } else {
-            alert('Invalid PIN. Please try again.');
+            showAlert(data.message || 'PIN salah', 'error', 'Verifikasi Gagal');
+            boxes.forEach(box => box.value = '');
+            if (boxes[0]) boxes[0].focus();
         }
-        
-        // Reset the boxes
-        boxes.forEach(box => box.value = '');
-        if(boxes[0]) boxes[0].focus();
+    } catch (e) {
+        showAlert('Gagal menghubungi server. Coba lagi.', 'error', 'Error');
     }
 }
 

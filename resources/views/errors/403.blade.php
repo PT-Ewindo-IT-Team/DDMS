@@ -181,7 +181,7 @@
         <div class="error-code">403</div>
         <h2 class="error-title">Access Forbidden</h2>
         <p class="error-description">
-            Sorry, your account does not have sufficient permissions to view this resource. Please make sure you are logged in with the correct role credentials.
+            {{ ($exception ?? null)?->getMessage() ?: 'Sorry, your account does not have sufficient permissions to view this resource. Please make sure you are logged in with the correct role credentials.' }}
         </p>
 
         <a href="{{ $dashboardUrl }}" class="btn-home">

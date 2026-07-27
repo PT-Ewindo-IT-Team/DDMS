@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Document;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -125,14 +126,13 @@ class DocumentController extends Controller
         ]);
     }
 
-    public function destroy($id)
+    /**
+     * Soft delete dokumen. File fisik BELUM dihapus di sini —
+     * baru dibersihkan job purge setelah 30 hari.
+     */
+    public function destroy(Document $document)
     {
-        $document = Document::findOrFail($id);
-
-        // Hapus file fisik dari storage
-        if (Storage::disk('public')->exists($document->file_path)) {
-            Storage::disk('public')->delete($document->file_path);
-        }
+        $this->authorize('delete', $document);
 
         $document->delete();
 
@@ -144,6 +144,10 @@ class DocumentController extends Controller
     public function download($id)
     {
         $document = Document::findOrFail($id);
+
+        if (! $this->canAccessFile($document, Auth::user())) {
+            abort(403, 'Anda tidak memiliki akses ke dokumen ini.');
+        }
 
         if ($document->access_setting !== 'Allow Download') {
             abort(403, 'This document is view-only.');
@@ -162,18 +166,7 @@ class DocumentController extends Controller
     {
         $document = Document::findOrFail($id);
 
-        $userId = Auth::id();
-        $isCreator = $document->created_by === $userId;
-        $isAuthorized = true;
-        
-        if ($document->security_level === 'Confidential' || $document->security_level === 'Top Secret') {
-            $authorized = $document->authorized_users ?? [];
-            if (!$isCreator && !in_array($userId, $authorized)) {
-                $isAuthorized = false;
-            }
-        }
-        
-        if (!$isAuthorized) {
+        if (! $this->canAccessFile($document, Auth::user())) {
             abort(403, 'You are not authorized to view this document.');
         }
 
@@ -187,6 +180,29 @@ class DocumentController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="' . $document->original_filename . '"'
         ]);
+    }
+
+    /**
+     * Cek apakah user boleh mengakses isi file dokumen.
+     * Top Secret lebih ketat: QMS, creator, atau yang di-share saja.
+     */
+    private function canAccessFile(Document $document, User $user): bool
+    {
+        if ($document->created_by === $user->id) {
+            return true;
+        }
+
+        $authorized = $document->authorized_users ?? [];
+
+        if ($document->security_level === 'Top Secret') {
+            return $user->hasRole('QMS') || in_array($user->id, $authorized);
+        }
+
+        if ($document->security_level === 'Confidential') {
+            return $user->hasRole(['QMS', 'Manager']) || in_array($user->id, $authorized);
+        }
+
+        return true;
     }
 
     /**
