@@ -218,6 +218,10 @@
         const currentUserName = "{{ auth()->user()->name ?? 'User' }}";
         const currentUserId = {{ $currentUserId ?? 'null' }};
         const currentUserHasPin = @json((bool) auth()->user()->pin);
+        window.DDMS = {
+            currentUserDepartment: @json($currentUserDepartment),
+            departments: @json($departments),
+        };
         window.allDocuments = [];
         window.forMeDocuments = [];
 

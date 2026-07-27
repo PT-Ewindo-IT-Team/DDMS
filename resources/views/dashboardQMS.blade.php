@@ -220,6 +220,10 @@
         const currentUserName = "{{ auth()->user()->name ?? 'User' }}";
         const currentUserId = {{ $currentUserId ?? 'null' }};
         const currentUserHasPin = @json((bool) auth()->user()->pin);
+        window.DDMS = {
+            currentUserDepartment: @json($currentUserDepartment),
+            departments: @json($departments),
+        };
         window.allDocuments = [];
         window.forMeDocuments = [];
 
@@ -748,12 +752,14 @@
             if (deptList) deptList.style.display = 'flex';
             if (emptyState) emptyState.style.display = 'none';
 
+            const myDept = (window.DDMS && window.DDMS.currentUserDepartment) || null;
+
             document.querySelectorAll('.department-card').forEach(deptCard => {
                 const deptId = deptCard.getAttribute('data-id');
                 let deptHasMatch = false;
 
-                // If filter is "my", we only show IT department (deptId === 'it')
-                if (activeFilter === 'my' && deptId !== 'it') {
+                // "My Department" = department milik user yang sedang login, bukan hardcode 'it'
+                if (activeFilter === 'my' && deptId !== myDept) {
                     deptCard.style.display = 'none';
                     return;
                 }
@@ -793,6 +799,19 @@
                     deptCard.style.display = 'none';
                 }
             });
+
+            // Kalau user memang tidak punya department, jelaskan; jangan diam saja.
+            const emptyStateTitle = emptyState ? emptyState.querySelector('.empty-state-title') : null;
+            const emptyStateText = emptyState ? emptyState.querySelector('.empty-state-text') : null;
+
+            if (activeFilter === 'my' && !myDept) {
+                if (emptyStateTitle) emptyStateTitle.textContent = 'No department assigned';
+                if (emptyStateText) emptyStateText.textContent = 'Your account is not assigned to any department yet. Contact the administrator.';
+                if (emptyState) emptyState.style.display = 'flex';
+            } else {
+                if (emptyStateTitle) emptyStateTitle.textContent = 'No shared documents';
+                if (emptyStateText) emptyStateText.textContent = 'Documents shared with you from other departments will appear here.';
+            }
         }
         // Upload Modal Global Variables
         let currentUploadStep = 1;

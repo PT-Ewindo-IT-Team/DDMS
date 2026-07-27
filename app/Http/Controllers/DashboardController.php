@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Department;
 use App\Models\Document;
 use Illuminate\Support\Facades\Auth;
 
@@ -58,10 +59,11 @@ class DashboardController extends Controller
 
         return view($view, [
             'stats' => $stats,
-            'departments' => [],
+            'departments' => Department::activeList(),
             'folders' => [],
             'documents' => $documents,
             'currentUserId' => $user->id,
+            'currentUserDepartment' => $user->department,
         ]);
     }
 }
