@@ -17,6 +17,8 @@ class UserSeeder extends Seeder
             'email' => 'pic@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'PIC',
+            'department' => 'hr',
+            'pin' => bcrypt('123456'),
         ]);
 
         \App\Models\User::factory()->create([
@@ -24,6 +26,7 @@ class UserSeeder extends Seeder
             'email' => 'qms@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'QMS',
+            'pin' => bcrypt('123456'),
         ]);
 
         \App\Models\User::factory()->create([
@@ -31,6 +34,8 @@ class UserSeeder extends Seeder
             'email' => 'staff@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'Staff',
+            'department' => 'it',
+            // sengaja tanpa PIN — buat tes skenario "belum set PIN"
         ]);
 
         \App\Models\User::factory()->create([
@@ -38,6 +43,8 @@ class UserSeeder extends Seeder
             'email' => 'manager@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'Manager',
+            'department' => 'it',
+            'pin' => bcrypt('123456'),
         ]);
     }
 }

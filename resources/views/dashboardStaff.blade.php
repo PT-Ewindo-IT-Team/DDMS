@@ -39,6 +39,10 @@
             <div class="user-profile">
                 <span class="user-name">{{ auth()->user()->name ?? 'User' }}</span>
                 <span class="user-role-badge">{{ auth()->user()->role ?? 'Staff' }}</span>
+                <a href="{{ route('profile.edit') }}" class="logout-btn">
+                    <i data-lucide="user" class="logout-icon"></i>
+                    Profil
+                </a>
                 <form method="POST" action="{{ route('logout') }}" style="display: inline;">
                     @csrf
                     <button type="submit" class="logout-btn">
@@ -347,6 +351,7 @@
     <script>
         const currentUserName = "{{ auth()->user()->name ?? 'User' }}";
         const currentUserId = {{ $currentUserId ?? 'null' }};
+        const currentUserHasPin = @json((bool) auth()->user()->pin);
         window.allDocuments = [];
         window.forMeDocuments = [];
 
@@ -924,19 +929,49 @@
             });
         }
 
-        function checkCreatePinComplete() {
+        async function checkCreatePinComplete() {
             const boxes = document.querySelectorAll('.create-pin-box');
             let pin = '';
             boxes.forEach(box => pin += box.value);
-            
-            if (pin.length === 6) {
-                if (pin === '000000') {
+
+            if (pin.length !== 6) return;
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            try {
+                const res = await fetch('/pin/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ pin }),
+                });
+
+                if (res.status === 429) {
+                    showAlert('Terlalu banyak percobaan. Coba lagi satu menit lagi.', 'error', 'Terlalu Banyak Percobaan');
+                    boxes.forEach(box => box.value = '');
+                    return;
+                }
+
+                const data = await res.json();
+
+                if (data.pin_not_set) {
+                    showAlert(data.message, 'warning', 'PIN Belum Diatur',
+                        function () { window.location.href = '/profile'; });
+                    return;
+                }
+
+                if (data.valid) {
                     submitCreateDocument();
                 } else {
-                    alert('Invalid Security PIN. Please try again.');
+                    showAlert(data.message || 'Invalid Security PIN. Please try again.', 'error', 'Verifikasi Gagal');
                     boxes.forEach(box => box.value = '');
                     boxes[0].focus();
                 }
+            } catch (e) {
+                showAlert('Gagal menghubungi server. Coba lagi.', 'error', 'Error');
             }
         }
 
@@ -2560,7 +2595,7 @@
             const doc = window.forMeDocuments.find(d => d.id === id);
             if (!doc) return;
             if (doc.security_level === 'Top Secret') {
-                openPinModal(id);
+                openPinModal(doc.document_code, () => openHandoverModalInternal(id));
             } else {
                 openHandoverModalInternal(id);
             }

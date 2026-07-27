@@ -23,6 +23,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'department',
     ];
 
     /**
@@ -33,6 +34,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'pin',
     ];
 
     /**
@@ -46,5 +48,19 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function hasPin(): bool
+    {
+        return ! empty($this->pin);
+    }
+
+    /**
+     * Cek apakah role user termasuk salah satu dari yang diizinkan.
+     * Perbandingan CASE-SENSITIVE — nilai di DB Title Case: 'QMS', 'Manager', 'PIC', 'Staff'.
+     */
+    public function hasRole(string|array $roles): bool
+    {
+        return in_array($this->role, (array) $roles, true);
     }
 }

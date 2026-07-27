@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Document;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -12,86 +12,56 @@ class DashboardController extends Controller
      */
     public function qms()
     {
-        $stats = [
-            'total_documents' => \App\Models\Document::count(),
-            'open' => \App\Models\Document::where('security_level', 'Open')->count(),
-            'confidential' => \App\Models\Document::where('security_level', 'Confidential')->count(),
-            'top_secret' => \App\Models\Document::where('security_level', 'Top Secret')->count(),
-        ];
-
-        $departments = [];
-        $documents = \App\Models\Document::with('creator', 'lastSeenBy')->orderBy('created_at', 'desc')->get();
-        $currentUserId = Auth::id();
-
-        return view('dashboardQMS', compact('stats', 'departments', 'documents', 'currentUserId'));
+        return $this->renderDashboard('dashboardQMS');
     }
 
     public function staff()
     {
-        $stats = [
-            'total_documents' => \App\Models\Document::count(),
-            'open' => \App\Models\Document::where('security_level', 'Open')->count(),
-            'confidential' => \App\Models\Document::where('security_level', 'Confidential')->count(),
-            'top_secret' => \App\Models\Document::where('security_level', 'Top Secret')->count(),
-        ];
-
-        $folders = [];
-        $currentUserId = Auth::id();
-        $documents = \App\Models\Document::where('security_level', 'Open')
-            ->orWhere(function($query) use ($currentUserId) {
-                $query->whereIn('security_level', ['Confidential', 'Top Secret'])
-                      ->whereJsonContains('authorized_users', $currentUserId);
-            })
-            ->with('creator', 'lastSeenBy')
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        return view('dashboardStaff', compact('stats', 'folders', 'documents', 'currentUserId'));
+        return $this->renderDashboard('dashboardStaff');
     }
 
     public function manager()
     {
-        $stats = [
-            'total_documents' => \App\Models\Document::count(),
-            'open' => \App\Models\Document::where('security_level', 'Open')->count(),
-            'confidential' => \App\Models\Document::where('security_level', 'Confidential')->count(),
-            'top_secret' => \App\Models\Document::where('security_level', 'Top Secret')->count(),
-        ];
-
-        $folders = [];
-        $currentUserId = Auth::id();
-        $documents = \App\Models\Document::where('security_level', 'Open')
-            ->orWhere(function($query) use ($currentUserId) {
-                $query->whereIn('security_level', ['Confidential', 'Top Secret'])
-                      ->whereJsonContains('authorized_users', $currentUserId);
-            })
-            ->with('creator', 'lastSeenBy')
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-        return view('dashboardManager', compact('stats', 'folders', 'documents', 'currentUserId'));
+        return $this->renderDashboard('dashboardManager');
     }
 
     public function pic()
     {
+        return $this->renderDashboard('dashboardPIC');
+    }
+
+    /**
+     * Semua dashboard pakai data yang sama, cuma beda view.
+     * Filternya ikut hak akses user (department + security level) — termasuk untuk statistik.
+     */
+    private function renderDashboard(string $view)
+    {
+        $user = Auth::user();
+
+        $visible = Document::visibleTo($user)->securityVisibleTo($user);
+
         $stats = [
-            'total_documents' => \App\Models\Document::count(),
-            'open' => \App\Models\Document::where('security_level', 'Open')->count(),
-            'confidential' => \App\Models\Document::where('security_level', 'Confidential')->count(),
-            'top_secret' => \App\Models\Document::where('security_level', 'Top Secret')->count(),
+            'total_documents' => (clone $visible)->count(),
+            'open' => (clone $visible)->where('security_level', 'Open')->count(),
+            'confidential' => (clone $visible)->where('security_level', 'Confidential')->count(),
+            'top_secret' => (clone $visible)->where('security_level', 'Top Secret')->count(),
         ];
 
-        $folders = [];
-        $currentUserId = Auth::id();
-        $documents = \App\Models\Document::where('security_level', 'Open')
-            ->orWhere(function($query) use ($currentUserId) {
-                $query->whereIn('security_level', ['Confidential', 'Top Secret'])
-                      ->whereJsonContains('authorized_users', $currentUserId);
-            })
+        $documents = (clone $visible)
             ->with('creator', 'lastSeenBy')
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('dashboardPIC', compact('stats', 'folders', 'documents', 'currentUserId'));
+        $documents->each(function (Document $document) use ($user) {
+            $document->setAttribute('can_delete', $user->can('delete', $document));
+        });
+
+        return view($view, [
+            'stats' => $stats,
+            'departments' => [],
+            'folders' => [],
+            'documents' => $documents,
+            'currentUserId' => $user->id,
+        ]);
     }
 }
