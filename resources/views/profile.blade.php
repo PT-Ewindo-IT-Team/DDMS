@@ -19,6 +19,12 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
+        /* login.css sets body to flex/centered for the login card — override
+           it here so the header stays sticky at top like the other dashboards. */
+        body {
+            display: block;
+            overflow: visible;
+        }
         .profile-page-wrap {
             max-width: 480px;
             margin: 2.5rem auto;
