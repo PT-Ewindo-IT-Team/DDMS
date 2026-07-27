@@ -275,13 +275,15 @@ class DocumentController extends Controller
      */
     public function searchUsers(Request $request)
     {
-        $query = $request->get('q', '');
+        $query = strtolower($request->get('q', ''));
         $currentUserId = Auth::id();
 
+        // whereRaw + LOWER() supaya case-insensitive di semua driver —
+        // LIKE polos case-sensitive di PostgreSQL, beda dari MySQL.
         $users = User::where('id', '!=', $currentUserId)
             ->where(function ($q) use ($query) {
-                $q->where('name', 'like', "%{$query}%")
-                    ->orWhere('role', 'like', "%{$query}%");
+                $q->whereRaw('LOWER(name) LIKE ?', ["%{$query}%"])
+                    ->orWhereRaw('LOWER(role) LIKE ?', ["%{$query}%"]);
             })
             ->select('id', 'name', 'role')
             ->orderBy('name')
@@ -326,6 +328,9 @@ class DocumentController extends Controller
 
         // Load relasi biar return response-nya komplit
         $document->load('creator', 'lastSeenBy');
+        // last_seen_by_name di-set eksplisit — jangan andalkan collision antara
+        // kolom mentah last_seen_by dan relasi lastSeenBy yang ke-snake_case saat serialize.
+        $document->setAttribute('last_seen_by_name', $document->lastSeenBy->name ?? null);
 
         return response()->json([
             'success' => true,
@@ -342,13 +347,14 @@ class DocumentController extends Controller
     {
         $user = Auth::user();
 
-        $documents = Document::with('creator')
+        $documents = Document::with('creator', 'lastSeenBy')
             ->whereJsonContains('authorized_users', $user->id)
             ->get();
 
         $documents->each(function (Document $document) use ($user) {
             $document->setAttribute('can_open', $document->canBeOpenedBy($user));
             $document->setAttribute('requires_pin', $document->requiresPin());
+            $document->setAttribute('last_seen_by_name', $document->lastSeenBy->name ?? null);
         });
 
         return response()->json($documents);
