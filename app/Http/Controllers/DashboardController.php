@@ -39,7 +39,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        $visible = Document::visibleTo($user)->securityVisibleTo($user);
+        $visible = Document::visibleTo($user);
 
         $stats = [
             'total_documents' => (clone $visible)->count(),
@@ -55,6 +55,8 @@ class DashboardController extends Controller
 
         $documents->each(function (Document $document) use ($user) {
             $document->setAttribute('can_delete', $user->can('delete', $document));
+            $document->setAttribute('can_open', $document->canBeOpenedBy($user));
+            $document->setAttribute('requires_pin', $document->requiresPin());
         });
 
         return view($view, [

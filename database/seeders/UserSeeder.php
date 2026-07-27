@@ -17,7 +17,10 @@ class UserSeeder extends Seeder
             'email' => 'pic@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'PIC',
-            'department' => 'hr',
+            // Sengaja satu department sama dengan Staff & Manager (di bawah) —
+            // supaya skenario "PIC buat dokumen Top Secret ke Manager, Staff
+            // di department yang sama tapi restricted" bisa langsung dites.
+            'department' => 'it',
             'pin' => bcrypt('123456'),
         ]);
 

@@ -92,6 +92,10 @@ class DocumentController extends Controller
                                         : [],
         ]);
 
+        // Pengunggah selalu creator, jadi selalu boleh buka dokumennya sendiri.
+        $document->setAttribute('can_open', true);
+        $document->setAttribute('requires_pin', $document->requiresPin());
+
         return response()->json([
             'success' => true,
             'document' => $document,
@@ -171,6 +175,10 @@ class DocumentController extends Controller
             'source_type' => 'Created',
         ]);
 
+        // Pembuat selalu creator, jadi selalu boleh buka dokumennya sendiri.
+        $document->setAttribute('can_open', true);
+        $document->setAttribute('requires_pin', $document->requiresPin());
+
         return response()->json([
             'success' => true,
             'document' => $document,
@@ -235,25 +243,11 @@ class DocumentController extends Controller
 
     /**
      * Cek apakah user boleh mengakses isi file dokumen.
-     * Top Secret lebih ketat: QMS, creator, atau yang di-share saja.
+     * Aturannya satu pintu di Document::canBeOpenedBy() — jangan duplikasi di sini lagi.
      */
     private function canAccessFile(Document $document, User $user): bool
     {
-        if ($document->created_by === $user->id) {
-            return true;
-        }
-
-        $authorized = $document->authorized_users ?? [];
-
-        if ($document->security_level === 'Top Secret') {
-            return $user->hasRole('QMS') || in_array($user->id, $authorized);
-        }
-
-        if ($document->security_level === 'Confidential') {
-            return $user->hasRole(['QMS', 'Manager']) || in_array($user->id, $authorized);
-        }
-
-        return true;
+        return $document->canBeOpenedBy($user);
     }
 
     /**
@@ -346,16 +340,16 @@ class DocumentController extends Controller
      */
     public function forMe()
     {
-        $userId = Auth::id();
-        $documents = Document::with('creator')
-            ->whereNotNull('authorized_users')
-            ->get()
-            ->filter(function ($doc) use ($userId) {
-                $authorized = $doc->authorized_users ?? [];
+        $user = Auth::user();
 
-                return in_array($userId, $authorized);
-            })
-            ->values();
+        $documents = Document::with('creator')
+            ->whereJsonContains('authorized_users', $user->id)
+            ->get();
+
+        $documents->each(function (Document $document) use ($user) {
+            $document->setAttribute('can_open', $document->canBeOpenedBy($user));
+            $document->setAttribute('requires_pin', $document->requiresPin());
+        });
 
         return response()->json($documents);
     }

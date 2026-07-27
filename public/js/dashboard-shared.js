@@ -90,6 +90,54 @@
             });
         }
 
+        /**
+         * Bikin badge status sesuai security level.
+         */
+        function buildStatusPill(level) {
+            if (level === 'Open') {
+                return `<span class="status-pill open-badge"><i data-lucide="shield-check" class="badge-icon"></i>Open</span>`;
+            }
+            if (level === 'Confidential') {
+                return `<span class="status-pill conf-badge"><i data-lucide="shield-alert" class="badge-icon"></i>Confidential</span>`;
+            }
+            return `<span class="status-pill ts-badge"><i data-lucide="shield" class="badge-icon"></i>Top Secret</span>`;
+        }
+
+        /**
+         * Buka dokumen dari daftar.
+         *
+         * Alurnya ikut flag dari server (can_open / requires_pin):
+         *  - tidak berhak            → warning saja, berhenti. TIDAK ada PIN.
+         *  - berhak + butuh PIN      → warning → PIN → modal detail
+         *  - berhak + tidak butuh    → langsung modal detail
+         */
+        async function viewMyDoc(id) {
+            const doc = (window.allDocuments || []).find(d => d.id === id)
+                     || (window.forMeDocuments || []).find(d => d.id === id);
+            if (!doc) return;
+
+            const statusPillHTML = buildStatusPill(doc.security_level);
+            const createdDateObj = new Date(doc.created_at || doc.date_created || Date.now());
+            const todayStr = createdDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            // Dokumen ini bukan buat dia — cukup kasih tahu, jangan tawarkan PIN.
+            if (!doc.can_open) {
+                showRestrictedAlert(doc.document_code || 'Unknown ID', doc.security_level);
+                return;
+            }
+
+            if (doc.requires_pin) {
+                showRestrictedAlert(doc.document_code || 'Unknown ID', doc.security_level, function () {
+                    showPinModal(doc.document_code || 'Unknown ID', function () {
+                        openDocDetailModal(doc, statusPillHTML, todayStr);
+                    });
+                });
+                return;
+            }
+
+            openDocDetailModal(doc, statusPillHTML, todayStr);
+        }
+
         function openCreateModal() {
             showAlert('Create Document feature is under development.', 'info');
         }

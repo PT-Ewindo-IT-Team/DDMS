@@ -2818,3 +2818,20 @@ textarea {
     background-color: #f1f5f9;
     color: var(--text-main);
 }
+
+/* Dokumen yang terlihat tapi tidak boleh dibuka user ini */
+.document-item.doc-restricted .doc-title {
+    color: var(--text-muted, #94a3b8);
+}
+.document-item.doc-restricted::after {
+    content: 'Restricted';
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-left: 0.5rem;
+    align-self: center;
+}

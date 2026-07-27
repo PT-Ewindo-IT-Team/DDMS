@@ -228,24 +228,7 @@
         window.forMeDocuments = [];
 
         // View/Edit/Delete Document Helpers
-        async function viewMyDoc(id) {
-            const doc = window.allDocuments.find(d => d.id === id);
-            if (!doc) return;
-            
-            let statusPillHTML = '';
-            if (doc.security_level === 'Open') {
-                statusPillHTML = `<span class="status-pill open-badge"><i data-lucide="shield-check" class="badge-icon"></i>Open</span>`;
-            } else if (doc.security_level === 'Confidential') {
-                statusPillHTML = `<span class="status-pill conf-badge"><i data-lucide="shield-alert" class="badge-icon"></i>Confidential</span>`;
-            } else {
-                statusPillHTML = `<span class="status-pill ts-badge"><i data-lucide="shield" class="badge-icon"></i>Top Secret</span>`;
-            }
-            
-            const createdDateObj = new Date(doc.created_at || doc.date_created || Date.now());
-            const todayStr = createdDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            
-            openDocDetailModal(doc, statusPillHTML, todayStr);
-        }
+        // viewMyDoc() ada di public/js/dashboard-shared.js — sama untuk semua dashboard.
 
         function renderMyDocumentsTable() {
             const tbody = document.getElementById('my-documents-tbody');
@@ -1196,6 +1179,10 @@
                     viewMyDoc(docId);
                 };
                 docItem.setAttribute('data-status', status);
+                if (doc.can_open === false) {
+                    docItem.classList.add('doc-restricted');
+                    docItem.setAttribute('title', 'You are not authorized to open this document');
+                }
                 const lastSeenLabel1 = doc.last_seen_by_name ? 'Last seen by: ' + doc.last_seen_by_name : '—';
                 docItem.innerHTML = `
                     <div class="doc-left-area">
@@ -1308,6 +1295,10 @@
                     viewMyDoc(docId);
                 };
                 docItem.setAttribute('data-status', status);
+                if (doc.can_open === false) {
+                    docItem.classList.add('doc-restricted');
+                    docItem.setAttribute('title', 'You are not authorized to open this document');
+                }
                 const lastSeenLabel2 = doc.last_seen_by_name ? 'Last seen by: ' + doc.last_seen_by_name : '—';
                 docItem.innerHTML = `
                     <div class="doc-left-area">

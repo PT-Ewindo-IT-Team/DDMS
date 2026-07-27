@@ -38,9 +38,9 @@ class Document extends Model
     ];
 
     protected $casts = [
-        'last_seen_at'          => 'datetime',
-        'first_accessed_at'     => 'datetime',
-        'authorized_users'      => 'array',
+        'last_seen_at' => 'datetime',
+        'first_accessed_at' => 'datetime',
+        'authorized_users' => 'array',
         'handover_confirmed_by' => 'array',
     ];
 
@@ -52,6 +52,7 @@ class Document extends Model
         if (empty($ids)) {
             return [];
         }
+
         return User::whereIn('id', $ids)->select('id', 'name', 'role')->get();
     }
 
@@ -61,6 +62,7 @@ class Document extends Model
         if (empty($ids)) {
             return [];
         }
+
         return User::whereIn('id', $ids)->select('id', 'name', 'role')->get();
     }
 
@@ -72,6 +74,39 @@ class Document extends Model
     public function lastSeenBy()
     {
         return $this->belongsTo(User::class, 'last_seen_by');
+    }
+
+    /**
+     * Apakah user boleh membuka ISI dokumen ini (detail, viewer, download)?
+     *
+     * Aturan:
+     *  - Open                     : boleh, asal dokumennya visible buat dia
+     *  - Confidential / Top Secret: cuma creator dan user yang ada di authorized_users.
+     *                               Role QMS/Manager TIDAK dapat pengecualian otomatis —
+     *                               kalau perlu akses, masukkan ke authorized_users.
+     */
+    public function canBeOpenedBy(User $user): bool
+    {
+        if ($this->security_level === 'Open') {
+            return true;
+        }
+
+        if ($this->created_by === $user->id) {
+            return true;
+        }
+
+        // authorized_users hasil json_decode bisa berisi string, samakan dulu ke int
+        $authorized = array_map('intval', $this->authorized_users ?? []);
+
+        return in_array((int) $user->id, $authorized, true);
+    }
+
+    /**
+     * Dokumen rahasia butuh verifikasi PIN sebelum dibuka.
+     */
+    public function requiresPin(): bool
+    {
+        return in_array($this->security_level, ['Confidential', 'Top Secret'], true);
     }
 
     /**
@@ -95,23 +130,6 @@ class Document extends Model
 
             $q->orWhere('created_by', $user->id);
             $q->orWhereJsonContains('authorized_users', $user->id);
-        });
-    }
-
-    /**
-     * Filter berdasarkan security level.
-     * Open boleh semua; Confidential/Top Secret hanya buat creator
-     * dan user yang ada di authorized_users.
-     */
-    public function scopeSecurityVisibleTo(Builder $query, User $user): Builder
-    {
-        return $query->where(function (Builder $q) use ($user) {
-            $q->where('security_level', 'Open')
-              ->orWhere('created_by', $user->id)
-              ->orWhere(function (Builder $q2) use ($user) {
-                  $q2->whereIn('security_level', ['Confidential', 'Top Secret'])
-                     ->whereJsonContains('authorized_users', $user->id);
-              });
         });
     }
 }
