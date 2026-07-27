@@ -285,6 +285,51 @@
         }
     }
 
+    /**
+     * Render PDF dari arrayBuffer apa pun (dari server ATAU dari File lokal).
+     * Dipisah dari openPdfViewerModal supaya bisa dipakai buat preview pra-upload.
+     */
+    function renderPdfFromBuffer(arrayBuffer, title, securityLevel) {
+        pdfPageNum = 1;
+        pdfScale = 1.0;
+        pdfSecurityLevel = securityLevel || 'Open';
+        pdfDocId = null;
+
+        document.getElementById('pdf-viewer-title').textContent = title || 'Document Preview';
+        document.getElementById('pdf-loading-spinner').style.display = 'flex';
+        document.getElementById('pdf-canvas-wrapper').style.display = 'none';
+        document.getElementById('pdf-viewer-modal-overlay').classList.add('show');
+
+        return pdfjsLib.getDocument({ data: arrayBuffer }).promise
+            .then(function (pdfDoc_) {
+                pdfDoc = pdfDoc_;
+                document.getElementById('pdf-page-count').textContent = pdfDoc.numPages;
+                setTimeout(() => { pdfZoomFit(); }, 100);
+            });
+    }
+
+    /**
+     * Preview file PDF lokal yang BELUM diupload.
+     * @param {File}   file  Objek File dari <input type="file">
+     * @param {string} title Judul yang ditampilkan di header viewer
+     */
+    window.openPdfPreviewFromFile = function (file, title) {
+        if (!file) return;
+
+        file.arrayBuffer()
+            .then(buf => renderPdfFromBuffer(buf, title || file.name, 'Open'))
+            .catch(err => {
+                console.error(err);
+                if (window.showAlert) {
+                    showAlert('Failed to preview this file. It may be corrupted or not a valid PDF.',
+                              'error', 'Preview Failed');
+                } else {
+                    alert('Failed to preview this file.');
+                }
+                closePdfViewerModal();
+            });
+    };
+
     function closePdfViewerModal() {
         document.getElementById('pdf-viewer-modal-overlay').classList.remove('show');
         pdfDoc = null;

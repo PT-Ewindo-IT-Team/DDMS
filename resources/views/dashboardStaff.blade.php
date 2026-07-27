@@ -424,8 +424,9 @@
                 tags.forEach(t => t.remove());
             }
 
-            const todayISO = new Date().toISOString().split('T')[0];
-            document.getElementById('doc-create-date-created').value = todayISO;
+            // Sengaja dikosongkan — ini tanggal dokumen aslinya dibuat,
+            // bukan tanggal upload. User yang isi manual.
+            document.getElementById('doc-create-date-created').value = '';
             document.getElementById('doc-create-date-expiry').value = '';
 
             // Reset footer button HTML
@@ -838,13 +839,20 @@
             const ext = doc.original_filename ? doc.original_filename.split('.').pop().toUpperCase() : 'PDF';
             document.getElementById('viewer-filemeta').textContent = ext + ' · Uploaded ' + createdDate;
             
+            // Tampilkan SALAH SATU tombol saja, ikut access_setting dokumen.
             const downloadBtn = document.getElementById('viewer-download-btn');
-            if (doc.access_setting === 'Allow Download') {
+            const viewBtn = document.getElementById('viewer-view-btn');
+            const allowDownload = (doc.access_setting === 'Allow Download');
+
+            if (allowDownload) {
                 downloadBtn.style.display = 'inline-flex';
                 downloadBtn.href = "{{ url('/documents/download') }}/" + doc.id;
                 downloadBtn.target = "_blank";
+                if (viewBtn) viewBtn.style.display = 'none';
             } else {
                 downloadBtn.style.display = 'none';
+                downloadBtn.removeAttribute('href');
+                if (viewBtn) viewBtn.style.display = 'inline-flex';
             }
             
             // Keywords
@@ -945,9 +953,10 @@
             const authSection = document.getElementById('authorized-users-section');
             if (authSection) authSection.style.display = 'none';
 
-            const todayISO = new Date().toISOString().split('T')[0];
+            // Sengaja dikosongkan — ini tanggal dokumen aslinya dibuat,
+            // bukan tanggal upload. User yang isi manual.
             const dateCreatedInput = document.getElementById('doc-upload-date-created');
-            if (dateCreatedInput) dateCreatedInput.value = todayISO;
+            if (dateCreatedInput) dateCreatedInput.value = '';
 
             // Reset footer button HTML
             const footer = document.getElementById('modal-footer-btns');
@@ -1005,6 +1014,7 @@
             if (hiddenInput) {
                 hiddenInput.value = JSON.stringify(authorizedUsers.map(u => u.id));
             }
+            refreshStep2ContinueState();
         }
 
         function setupAuthorizedUsersSearch() {

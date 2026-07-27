@@ -322,7 +322,7 @@
                 });
 
                 if (res.status === 429) {
-                    showAlert('Terlalu banyak percobaan. Coba lagi satu menit lagi.', 'error', 'Terlalu Banyak Percobaan');
+                    showAlert('Too many attempts. Please try again in a minute.', 'error', 'Too Many Attempts');
                     boxes.forEach(box => box.value = '');
                     return;
                 }
@@ -330,7 +330,7 @@
                 const data = await res.json();
 
                 if (data.pin_not_set) {
-                    showAlert(data.message, 'warning', 'PIN Belum Diatur',
+                    showAlert(data.message, 'warning', 'PIN Not Set',
                         function () { window.location.href = '/profile'; });
                     return;
                 }
@@ -338,7 +338,7 @@
                 if (data.valid) {
                     submitCreateDocument();
                 } else {
-                    showAlert(data.message || 'Invalid Security PIN. Please try again.', 'error', 'Verifikasi Gagal');
+                    showAlert(data.message || 'Invalid Security PIN. Please try again.', 'error', 'Verification Failed');
                     boxes.forEach(box => box.value = '');
                     boxes[0].focus();
                 }
@@ -497,13 +497,37 @@
             renderSelectedFiles();
         }
 
+        const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+
         function addFileToArray(file) {
             const ext = file.name.substring(file.name.lastIndexOf('.') + 1).toLowerCase();
-            const allowed = ['pdf'];
-            if (!allowed.includes(ext)) {
-                alert('Only PDF files are allowed.');
+
+            if (ext !== 'pdf') {
+                showAlert('Only PDF files are allowed.', 'error', 'Invalid File Type');
                 return;
             }
+
+            // Cek MIME juga — ekstensi gampang dipalsukan dengan rename
+            if (file.type && file.type !== 'application/pdf') {
+                showAlert('This file is not a valid PDF.', 'error', 'Invalid File Type');
+                return;
+            }
+
+            if (file.size > MAX_UPLOAD_BYTES) {
+                const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+                showAlert(
+                    `File is too large (${sizeMb} MB). Maximum size is 10 MB.`,
+                    'error',
+                    'File Too Large'
+                );
+                return;
+            }
+
+            if (file.size === 0) {
+                showAlert('This file is empty.', 'error', 'Invalid File');
+                return;
+            }
+
             if (!selectedUploadFiles.some(f => f.name === file.name)) {
                 selectedUploadFiles.push(file);
             }
@@ -674,6 +698,8 @@
                     resetAuthorizedUsers();
                 }
             }
+
+            refreshStep2ContinueState();
         }
 
         function getInitials(name) {
@@ -699,6 +725,27 @@
                 authorizedUsers.push(user);
                 renderAuthorizedUserTags();
             }
+        }
+
+        /**
+         * Continue di step 2 dikunci kalau dokumen Confidential/Top Secret
+         * tapi belum ada authorized user yang dipilih.
+         */
+        function refreshStep2ContinueState() {
+            // Hanya berlaku di step 2
+            if (currentUploadStep !== 2) return;
+
+            const nextBtn = document.getElementById('modal-next-btn');
+            if (!nextBtn) return;
+
+            const status = document.getElementById('doc-upload-status').value;
+            const needsAuthorizedUsers = (status === 'Confidential' || status === 'Top Secret');
+
+            const blocked = needsAuthorizedUsers && authorizedUsers.length === 0;
+            nextBtn.disabled = blocked;
+            nextBtn.title = blocked
+                ? 'Select at least one authorized user for a Confidential or Top Secret document'
+                : '';
         }
 
         function validateStep2() {
@@ -731,6 +778,14 @@
             }
             if (!status) {
                 alert('Security Level is required.');
+                return false;
+            }
+            if ((status === 'Confidential' || status === 'Top Secret') && authorizedUsers.length === 0) {
+                showAlert(
+                    'Select at least one authorized user for a Confidential or Top Secret document.',
+                    'warning',
+                    'Authorized Users Required'
+                );
                 return false;
             }
             return true;
@@ -808,6 +863,24 @@
             lucide.createIcons();
         }
 
+        /**
+         * Preview file yang dipilih di step 3, sebelum benar-benar diupload.
+         * Ambil dari selectedUploadFiles (objek File di memori), bukan dari server.
+         */
+        function previewAttachedFile() {
+            const file = selectedUploadFiles[0];
+            if (!file) {
+                showAlert('No file selected to preview.', 'warning', 'Nothing to Preview');
+                return;
+            }
+            if (typeof window.openPdfPreviewFromFile !== 'function') {
+                console.error('pdf-viewer-modal component is not loaded');
+                return;
+            }
+            const displayTitle = document.getElementById('doc-upload-title').value || file.name;
+            window.openPdfPreviewFromFile(file, displayTitle);
+        }
+
         function setupPinBoxes() {
             const boxes = document.querySelectorAll('.pin-box');
             boxes.forEach((box, index) => {
@@ -839,6 +912,7 @@
                 document.getElementById('upload-step-2').style.display = 'block';
                 document.getElementById('modal-back-btn').style.display = 'block';
                 document.getElementById('modal-next-btn').textContent = 'Continue';
+                refreshStep2ContinueState();
             } else if (currentUploadStep === 2) {
                 if (!validateStep2()) return;
 
@@ -893,6 +967,7 @@
                 document.getElementById('upload-step-2').style.display = 'block';
                 document.getElementById('modal-back-btn').style.display = 'block';
                 document.getElementById('modal-next-btn').textContent = 'Continue';
+                refreshStep2ContinueState();
             }
         }
 

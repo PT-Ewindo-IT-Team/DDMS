@@ -590,7 +590,7 @@
             if (typeof openPinModal === 'function') {
                 openPinModal(docCode, onSuccess);
             } else {
-                console.error('pin-modal component belum ter-load');
+                console.error('pin-modal component is not loaded');
             }
         };
     })();

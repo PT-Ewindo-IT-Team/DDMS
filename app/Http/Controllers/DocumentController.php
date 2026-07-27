@@ -20,7 +20,12 @@ class DocumentController extends Controller
             'document_type' => 'required|string',
             'access_setting' => 'required|string',
             'security_level' => 'required|string',
-            'file' => 'required|file|extensions:pdf',
+            // max dalam KILOBYTE → 10240 KB = 10 MB
+            'file' => 'required|file|mimes:pdf|extensions:pdf|max:10240',
+        ], [
+            'file.mimes' => 'Only PDF files are allowed.',
+            'file.extensions' => 'Only PDF files are allowed.',
+            'file.max' => 'File is too large. Maximum size is 10 MB.',
         ]);
 
         $file = $request->file('file');
@@ -85,7 +90,7 @@ class DocumentController extends Controller
         $fileContent .= "Title: " . $request->title . "\n";
         $fileContent .= "Category: " . $request->category . "\n";
         $fileContent .= "Description: " . $request->description . "\n";
-        $fileContent .= "Date Created: " . ($request->date_created ?? date('Y-m-d')) . "\n";
+        $fileContent .= "Date Created: " . ($request->date_created ?: '-') . "\n";
         $fileContent .= "Security Level: " . $request->security_level . "\n";
         $fileContent .= "Created By: " . (Auth::user()->name ?? 'System') . "\n";
         $fileContent .= "=========================================\n";
@@ -146,7 +151,7 @@ class DocumentController extends Controller
         $document = Document::findOrFail($id);
 
         if (! $this->canAccessFile($document, Auth::user())) {
-            abort(403, 'Anda tidak memiliki akses ke dokumen ini.');
+            abort(403, 'You do not have access to this document.');
         }
 
         if ($document->access_setting !== 'Allow Download') {

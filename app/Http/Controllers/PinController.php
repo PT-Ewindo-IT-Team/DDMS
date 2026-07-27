@@ -24,14 +24,14 @@ class PinController extends Controller
             return response()->json([
                 'valid' => false,
                 'pin_not_set' => true,
-                'message' => 'Anda belum mengatur PIN. Silakan set PIN di halaman profil.',
+                'message' => 'You have not set a PIN yet. Please set your PIN on the profile page.',
             ], 200);
         }
 
         if (! Hash::check($request->pin, $user->pin)) {
             return response()->json([
                 'valid' => false,
-                'message' => 'PIN salah',
+                'message' => 'Incorrect PIN',
             ], 200);
         }
 

@@ -20,7 +20,7 @@
             <span class="user-role-badge">{{ auth()->user()->role ?? $defaultRole }}</span>
             <a href="{{ route('profile.edit') }}" class="logout-btn">
                 <i data-lucide="user" class="logout-icon"></i>
-                Profil
+                Profile
             </a>
             <form method="POST" action="{{ route('logout') }}" style="display: inline;">
                 @csrf

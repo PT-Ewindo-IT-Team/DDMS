@@ -27,14 +27,14 @@ class ProfileController extends Controller
             'pin' => ['required', 'string', 'digits:6'],
             'pin_confirmation' => ['required', 'string', 'same:pin'],
         ], [
-            'pin.digits' => 'PIN harus tepat 6 digit angka.',
-            'pin_confirmation.same' => 'Konfirmasi PIN tidak cocok.',
+            'pin.digits' => 'PIN must be exactly 6 digits.',
+            'pin_confirmation.same' => 'PIN confirmation does not match.',
         ]);
 
         $user = Auth::user();
         $user->pin = Hash::make($request->pin);
         $user->save();
 
-        return back()->with('status', 'PIN berhasil disimpan.');
+        return back()->with('status', 'PIN saved successfully.');
     }
 }
