@@ -84,6 +84,8 @@ textarea {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    text-decoration: none;
+    color: inherit;
 }
 
 .logo-icon {
@@ -793,11 +795,24 @@ textarea {
     border-radius: 6px;
     transition: all 0.2s ease;
     margin-left: 0.5rem;
+    text-decoration: none;
 }
 
 .logout-btn:hover {
     background-color: var(--red-bg);
     color: var(--red-primary);
+}
+
+.logout-btn.active {
+    background-color: var(--blue-bg);
+    color: var(--blue-primary);
+    font-weight: 600;
+}
+
+/* Jangan biarkan hover merah menimpa state active */
+.logout-btn.active:hover {
+    background-color: var(--blue-bg);
+    color: var(--blue-primary);
 }
 
 .logout-icon {

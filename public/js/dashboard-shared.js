@@ -471,6 +471,17 @@
         }
 
         function openUploadModal() {
+            // Jangan biarkan user isi seluruh form dulu baru ditolak di step 3.
+            if (typeof currentUserHasPin !== 'undefined' && !currentUserHasPin) {
+                showAlert(
+                    'You need to set a 6-digit PIN before uploading documents. You will be redirected to your profile page.',
+                    'warning',
+                    'PIN Not Set',
+                    function () { window.location.href = '/profile'; }
+                );
+                return;
+            }
+
             const overlay = document.getElementById('upload-modal-overlay');
             overlay.classList.add('show');
             resetUploadModal();
@@ -900,7 +911,62 @@
             });
         }
 
-        function goToNextStep() {
+        /**
+         * Baca 6 digit dari .pin-box lalu verifikasi ke server.
+         * Return true kalau PIN benar, false kalau tidak (upload harus dibatalkan).
+         */
+        async function verifyUploadPin() {
+            const boxes = document.querySelectorAll('.pin-box');
+            const pin = Array.from(boxes).map(b => b.value).join('');
+
+            if (pin.length !== 6) {
+                showAlert('Please enter your 6-digit PIN to confirm this upload.', 'warning', 'Incomplete PIN');
+                if (boxes[0]) boxes[0].focus();
+                return false;
+            }
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            try {
+                const res = await fetch('/pin/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ pin }),
+                });
+
+                if (res.status === 429) {
+                    showAlert('Too many attempts. Please try again in a minute.', 'error', 'Too Many Attempts');
+                    boxes.forEach(b => b.value = '');
+                    return false;
+                }
+
+                const data = await res.json();
+
+                if (data.pin_not_set) {
+                    showAlert(data.message, 'warning', 'PIN Not Set',
+                        function () { window.location.href = '/profile'; });
+                    return false;
+                }
+
+                if (!data.valid) {
+                    showAlert(data.message || 'Incorrect PIN', 'error', 'Verification Failed');
+                    boxes.forEach(b => b.value = '');
+                    if (boxes[0]) boxes[0].focus();
+                    return false;
+                }
+
+                return true;
+            } catch (e) {
+                showAlert('Failed to reach the server. Please try again.', 'error', 'Error');
+                return false;
+            }
+        }
+
+        async function goToNextStep() {
             if (currentUploadStep === 1) {
                 currentUploadStep = 2;
                 document.getElementById('step-1-circle').className = 'step-circle completed';
@@ -930,10 +996,14 @@
                 document.getElementById('modal-back-btn').style.display = 'block';
                 document.getElementById('modal-next-btn').textContent = 'Upload';
             } else if (currentUploadStep === 3) {
+                // Verifikasi PIN dulu ke server. Jangan lanjut kalau gagal.
+                const pinOk = await verifyUploadPin();
+                if (!pinOk) return;
+
                 currentUploadStep = 4;
                 document.getElementById('step-3-circle').className = 'step-circle completed';
                 document.getElementById('step-label-text').textContent = 'Success';
-                
+
                 document.getElementById('upload-step-3').style.display = 'none';
                 document.getElementById('upload-step-4').style.display = 'block';
                 document.getElementById('modal-back-btn').style.display = 'none';
@@ -993,7 +1063,10 @@
             formData.append('security_level', document.getElementById('doc-upload-status').value);
             formData.append('keywords', document.getElementById('doc-upload-keywords').value);
             formData.append('authorized_users', document.getElementById('doc-upload-authorized-users').value || '[]');
-            
+
+            const uploadPin = Array.from(document.querySelectorAll('.pin-box')).map(b => b.value).join('');
+            formData.append('pin', uploadPin);
+
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
             try {

@@ -28,13 +28,14 @@ class DocumentUploadTest extends TestCase
             'document_type' => 'Internal',
             'access_setting' => 'Allow Download',
             'security_level' => 'Open',
+            'pin' => '123456',
             'file' => $file,
         ];
     }
 
     public function test_user_can_upload_allowed_file_types(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['pin' => bcrypt('123456')]);
 
         $allowedExtensions = ['pdf'];
 
@@ -56,7 +57,7 @@ class DocumentUploadTest extends TestCase
 
     public function test_user_cannot_upload_disallowed_file_types(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['pin' => bcrypt('123456')]);
 
         $disallowedExtensions = ['png', 'jpg', 'docx', 'txt', 'xls', 'xlsx', 'xlss', 'csv'];
 
@@ -69,6 +70,33 @@ class DocumentUploadTest extends TestCase
             $response->assertStatus(422);
             $response->assertJsonValidationErrors(['file']);
         }
+    }
+
+    public function test_upload_rejected_with_wrong_pin(): void
+    {
+        $user = User::factory()->create(['pin' => bcrypt('123456')]);
+        $file = UploadedFile::fake()->create('doc.pdf', 100);
+
+        $data = $this->getUploadData($file);
+        $data['pin'] = '999999';
+
+        $this->actingAs($user)
+            ->postJson('/documents/upload', $data)
+            ->assertStatus(422);
+
+        $this->assertDatabaseCount('documents', 0);
+    }
+
+    public function test_upload_rejected_when_user_has_no_pin(): void
+    {
+        $user = User::factory()->create(['pin' => null]);
+        $file = UploadedFile::fake()->create('doc.pdf', 100);
+
+        $this->actingAs($user)
+            ->postJson('/documents/upload', $this->getUploadData($file))
+            ->assertStatus(422);
+
+        $this->assertDatabaseCount('documents', 0);
     }
 
     public function test_authorized_user_can_view_document_file(): void

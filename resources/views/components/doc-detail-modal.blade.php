@@ -110,7 +110,8 @@
 
         <footer class="modal-footer" style="padding: 1rem 1.5rem; justify-content: space-between; align-items: center; background: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
             <div onclick="openHistoryModal()" id="viewer-history-btn" style="display: flex; align-items: center; gap: 0.5rem; color: #64748b; font-size: 0.85rem; flex-grow: 1; cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='#3b82f6'" onmouseout="this.style.color='#64748b'">
-                <i data-lucide="history" style="width: 16px; height: 16px;"></i> History (<span id="viewer-history-count">0</span>)
+                <i data-lucide="history" style="width: 16px; height: 16px;"></i>
+                <span>History (<span id="viewer-history-count">0</span>)</span>
             </div>
             <button class="modal-btn modal-btn-secondary" onclick="closeDocDetailModal()" style="background: #e2e8f0; color: #475569; border: none; padding: 0.5rem 1.25rem;">Close</button>
         </footer>
@@ -309,11 +310,52 @@ function closeHistoryModal() {
     let currentDetailDocId = null;
     let currentDetailDocTitle = null;
 
-    window.triggerSecurePdfView = function() {
-        if (currentDetailDocId) {
-            const securityLevel = (window.currentDocDetailObject && window.currentDocDetailObject.security_level) || 'Open';
-            openPdfViewerModal(currentDetailDocId, currentDetailDocTitle, securityLevel);
+    window.triggerSecurePdfView = async function() {
+        if (!currentDetailDocId) return;
+
+        const securityLevel = (window.currentDocDetailObject && window.currentDocDetailObject.security_level) || 'Open';
+
+        // Catat view SEKARANG — bukan waktu modal detail dibuka.
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const res = await fetch(`/documents/${currentDetailDocId}/view`, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+            });
+            const data = await res.json();
+            if (data.success) {
+                const doc = window.currentDocDetailObject;
+                if (doc) {
+                    doc.last_seen_by_name = data.last_seen_name;
+                    doc.last_seen_at      = data.last_seen_at;
+                }
+
+                // Perbarui panel "Last Seen" di modal detail secara langsung
+                const seenNameEl = document.getElementById('viewer-seen-name');
+                const seenDateEl = document.getElementById('viewer-seen-date');
+                if (seenNameEl) seenNameEl.textContent = data.last_seen_name || '—';
+                if (seenDateEl && data.last_seen_at) {
+                    const sDate = new Date(data.last_seen_at);
+                    seenDateEl.textContent = sDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                        + ', ' + sDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                }
+
+                // Perbarui teks kartu daftar dokumen
+                const metaEls = document.querySelectorAll(`.document-item[data-doc-id="${currentDetailDocId}"] .last-seen-meta`);
+                metaEls.forEach(el => el.textContent = 'Last seen by: ' + data.last_seen_name);
+
+                // Naikkan hitungan History (event "Viewed" sekarang benar-benar ada)
+                const countEl = document.getElementById('viewer-history-count');
+                if (countEl) {
+                    const n = parseInt(countEl.textContent, 10);
+                    if (!isNaN(n)) countEl.textContent = n + 1;
+                }
+            }
+        } catch (e) {
+            // Non-kritis — viewer tetap dibuka
         }
+
+        openPdfViewerModal(currentDetailDocId, currentDetailDocTitle, securityLevel);
     };
 
     document.addEventListener('DOMContentLoaded', () => {
