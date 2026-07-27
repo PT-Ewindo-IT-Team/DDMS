@@ -22,7 +22,7 @@ class Document extends Model
         'document_type',
         'access_setting',
         'department',
-        'folder',
+        'folder', // ⚠️ tersimpan tapi TIDAK pernah ditampilkan — UI mengelompokkan pakai `category`. Jangan bangun fitur di atas kolom ini sebelum diputuskan (lihat issue #9 Bagian D).
         'security_level',
         'file_path',
         'original_filename',

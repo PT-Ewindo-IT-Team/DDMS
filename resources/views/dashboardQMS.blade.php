@@ -874,6 +874,14 @@
                 downloadBtn.style.display = 'inline-flex';
                 downloadBtn.href = "{{ url('/documents/download') }}/" + doc.id;
                 downloadBtn.target = "_blank";
+                downloadBtn.onclick = function () {
+                    // Catat dulu, biarkan browser tetap lanjut ke href (jangan preventDefault)
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                    fetch(`/documents/${doc.id}/view`, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+                    }).catch(() => {});
+                };
                 if (viewBtn) viewBtn.style.display = 'none';
             } else {
                 downloadBtn.style.display = 'none';

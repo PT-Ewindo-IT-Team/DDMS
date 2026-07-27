@@ -414,7 +414,10 @@
             formData.append('security_level', document.getElementById('doc-create-status').value);
             formData.append('keywords', document.getElementById('doc-create-keywords').value);
             formData.append('template', selectedCreateTemplate);
-            
+
+            const createPin = Array.from(document.querySelectorAll('.create-pin-box')).map(b => b.value).join('');
+            formData.append('pin', createPin);
+
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             
             try {

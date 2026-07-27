@@ -88,7 +88,7 @@ class DocumentDepartmentTest extends TestCase
 
     public function test_created_document_department_is_also_forced_for_non_qms_user(): void
     {
-        $user = User::factory()->create(['role' => 'Staff', 'department' => 'it']);
+        $user = User::factory()->create(['role' => 'Staff', 'department' => 'it', 'pin' => bcrypt('123456')]);
 
         $createData = [
             'title' => 'Standard SOP Document',
@@ -99,6 +99,7 @@ class DocumentDepartmentTest extends TestCase
             'security_level' => 'Open',
             'template' => 'Standard Manual Template',
             'department' => 'hr',
+            'pin' => '123456',
         ];
 
         $response = $this->actingAs($user)

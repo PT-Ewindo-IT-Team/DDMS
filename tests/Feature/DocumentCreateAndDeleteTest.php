@@ -22,7 +22,8 @@ class DocumentCreateAndDeleteTest extends TestCase
 
     public function test_user_can_create_document_from_template(): void
     {
-        $user = User::factory()->create(['department' => 'it']);
+        $user = User::factory()->create(['department' => 'it', 'pin' => bcrypt('123456')]);
+        $authorizedUser = User::factory()->create(['department' => 'it']);
 
         $createData = [
             'title' => 'Standard SOP Document',
@@ -36,6 +37,8 @@ class DocumentCreateAndDeleteTest extends TestCase
             'date_created' => '2026-07-09',
             'keywords' => 'SOP,manual,testing',
             'department' => 'it',
+            'pin' => '123456',
+            'authorized_users' => json_encode([$authorizedUser->id]),
         ];
 
         $response = $this->actingAs($user)
