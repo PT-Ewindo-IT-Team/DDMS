@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>DocArchive - Profil</title>
+    <title>DocArchive - Profile</title>
 
     <!-- Google Fonts: Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -91,7 +91,7 @@
 
     <div class="profile-page-wrap">
         <div class="profile-card">
-            <h2>Profil Saya</h2>
+            <h2>My Profile</h2>
 
             @if (session('status'))
                 <div class="alert-success">
@@ -108,15 +108,15 @@
             @endif
 
             <p class="pin-status">
-                Status PIN:
-                <strong>{{ $user->hasPin() ? 'Sudah diatur' : 'Belum diatur' }}</strong>
+                PIN Status:
+                <strong>{{ $user->hasPin() ? 'Set' : 'Not set' }}</strong>
             </p>
 
             <form method="POST" action="{{ route('profile.pin.update') }}" class="login-form">
                 @csrf
 
                 <div class="form-group">
-                    <label for="pin" class="form-label">PIN Baru (6 digit)</label>
+                    <label for="pin" class="form-label">New PIN (6 digits)</label>
                     <div class="input-wrapper">
                         <i data-lucide="key" class="input-icon"></i>
                         <input type="password" id="pin" name="pin" class="form-input"
@@ -125,7 +125,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="pin_confirmation" class="form-label">Konfirmasi PIN</label>
+                    <label for="pin_confirmation" class="form-label">Confirm PIN</label>
                     <div class="input-wrapper">
                         <i data-lucide="key" class="input-icon"></i>
                         <input type="password" id="pin_confirmation" name="pin_confirmation" class="form-input"
@@ -134,7 +134,7 @@
                 </div>
 
                 <button type="submit" class="submit-btn">
-                    <span>Simpan PIN</span>
+                    <span>Save PIN</span>
                     <i data-lucide="save" class="btn-icon"></i>
                 </button>
             </form>

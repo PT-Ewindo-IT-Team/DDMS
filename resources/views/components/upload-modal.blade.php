@@ -26,8 +26,8 @@
             <div id="upload-step-1" style="display: block;">
                 <div class="upload-drop-zone" id="drop-zone" onclick="triggerFileSelect()">
                     <i data-lucide="file-up" class="upload-zone-icon"></i>
-                    <span class="upload-zone-title">Tarik file ke sini atau klik untuk pilih</span>
-                    <span class="upload-zone-subtitle">Hanya dukung PDF</span>
+                    <span class="upload-zone-title">Drag file here or click to select</span>
+                    <span class="upload-zone-subtitle">PDF only, max 10 MB</span>
                 </div>
                 <input type="file" id="upload-file-input" style="display: none;" accept=".pdf" multiple>
                 
@@ -168,10 +168,14 @@
                 
                 <div class="confirm-section">
                     <h5 class="confirm-section-title">ATTACHED FILE</h5>
-                    <div class="confirm-file-preview">
+                    <div class="confirm-file-preview"
+                         id="confirm-file-preview-box"
+                         onclick="previewAttachedFile()"
+                         title="Click to preview this document"
+                         style="cursor: pointer;">
                         <div class="file-icon-large">
                             <i data-lucide="file-text" class="text-blue-500"></i>
-                            <span class="file-ext-badge" id="confirm-file-ext-badge">DOCX</span>
+                            <span class="file-ext-badge" id="confirm-file-ext-badge">PDF</span>
                         </div>
                         <div class="file-mock-lines">
                             <div class="mock-line" style="width: 100%;"></div>
@@ -180,13 +184,18 @@
                             <div class="mock-line" style="width: 40%;"></div>
                         </div>
                     </div>
-                    <div class="confirm-file-item">
+                    <div class="confirm-file-item"
+                         id="confirm-file-item"
+                         onclick="previewAttachedFile()"
+                         title="Click to preview this document"
+                         style="cursor: pointer;">
                         <i data-lucide="file" class="file-icon-small"></i>
                         <div class="file-item-info">
-                            <p class="file-item-name" id="confirm-filename">ExampleA</p>
-                            <p class="file-item-desc" id="confirm-file-desc">Word Document - Ready to upload</p>
+                            <p class="file-item-name" id="confirm-filename">-</p>
+                            <p class="file-item-desc" id="confirm-file-desc">Click to preview before uploading</p>
                         </div>
-                        <span class="file-ext-pill" id="confirm-file-ext-pill">DOCX</span>
+                        <i data-lucide="eye" style="width: 16px; height: 16px; color: #3b82f6; margin-right: 0.5rem;"></i>
+                        <span class="file-ext-pill" id="confirm-file-ext-pill">PDF</span>
                     </div>
                 </div>
 
@@ -268,8 +277,8 @@
                 <!-- Tampilan Loading -->
                 <div id="upload-loading-view" class="loading-success-state">
                     <div class="loading-spinner"></div>
-                    <h4 class="success-title">Lagi upload dokumen...</h4>
-                    <p class="success-subtitle">Tunggu bentar ya, lagi dienkripsi.</p>
+                    <h4 class="success-title">Uploading document...</h4>
+                    <p class="success-subtitle">Please wait, encrypting your file.</p>
                 </div>
                 
                 <!-- Tampilan Berhasil -->
@@ -277,8 +286,8 @@
                     <div class="success-icon-wrapper">
                         <i data-lucide="check" style="width: 32px; height: 32px;"></i>
                     </div>
-                    <h4 class="success-title">Upload Sukses!</h4>
-                    <p class="success-subtitle" id="upload-success-msg">Dokumen udah masuk sistem.</p>
+                    <h4 class="success-title">Upload Successful!</h4>
+                    <p class="success-subtitle" id="upload-success-msg">Your document has been added to the system.</p>
                 </div>
             </div>
         </div>

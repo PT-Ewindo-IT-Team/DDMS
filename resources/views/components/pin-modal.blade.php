@@ -47,9 +47,9 @@ function openPinModal(docCode, onSuccess) {
     // Edge case: user belum set PIN → jangan buka modal, arahkan ke profil
     if (typeof currentUserHasPin !== 'undefined' && !currentUserHasPin) {
         showAlert(
-            'Anda belum mengatur PIN. Silakan set PIN di halaman profil.',
+            'You have not set a PIN yet. Please set your PIN on the profile page.',
             'warning',
-            'PIN Belum Diatur',
+            'PIN Not Set',
             function () { window.location.href = '/profile'; }
         );
         return;
@@ -85,8 +85,8 @@ async function verifyPinAndProceed() {
     const pin = Array.from(boxes).map(b => b.value).join('');
 
     if (pin.length < 6) {
-        if (window.showAlert) showAlert('Masukkan 6 digit PIN', 'warning', 'PIN Belum Lengkap');
-        else alert('Masukkan 6 digit PIN');
+        if (window.showAlert) showAlert('Please enter a 6-digit PIN', 'warning', 'Incomplete PIN');
+        else alert('Please enter a 6-digit PIN');
         return;
     }
 
@@ -104,7 +104,7 @@ async function verifyPinAndProceed() {
         });
 
         if (res.status === 429) {
-            showAlert('Terlalu banyak percobaan. Coba lagi satu menit lagi.', 'error', 'Terlalu Banyak Percobaan');
+            showAlert('Too many attempts. Please try again in a minute.', 'error', 'Too Many Attempts');
             boxes.forEach(box => box.value = '');
             return;
         }
@@ -113,7 +113,7 @@ async function verifyPinAndProceed() {
 
         if (data.pin_not_set) {
             closePinModal();
-            showAlert(data.message, 'warning', 'PIN Belum Diatur',
+            showAlert(data.message, 'warning', 'PIN Not Set',
                 function () { window.location.href = '/profile'; });
             return;
         }
@@ -123,12 +123,12 @@ async function verifyPinAndProceed() {
             closePinModal();
             if (typeof cb === 'function') setTimeout(cb, 120);
         } else {
-            showAlert(data.message || 'PIN salah', 'error', 'Verifikasi Gagal');
+            showAlert(data.message || 'Incorrect PIN', 'error', 'Verification Failed');
             boxes.forEach(box => box.value = '');
             if (boxes[0]) boxes[0].focus();
         }
     } catch (e) {
-        showAlert('Gagal menghubungi server. Coba lagi.', 'error', 'Error');
+        showAlert('Failed to reach the server. Please try again.', 'error', 'Error');
     }
 }
 
