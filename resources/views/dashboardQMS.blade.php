@@ -228,25 +228,6 @@
             const doc = window.allDocuments.find(d => d.id === id);
             if (!doc) return;
             
-            // Record this view in the database (last_seen_by + last_seen_at)
-            try {
-                const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-                const res = await fetch(`/documents/${id}/view`, {
-                    method: 'POST',
-                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
-                });
-                const data = await res.json();
-                if (data.success) {
-                    doc.last_seen_by_name = data.last_seen_name;
-                    doc.last_seen_at      = data.last_seen_at;
-                    // Also update the list card metadata text live
-                    const metaEls = document.querySelectorAll(`.document-item[data-doc-id="${id}"] .last-seen-meta`);
-                    metaEls.forEach(el => el.textContent = 'Last seen by: ' + data.last_seen_name);
-                }
-            } catch (e) {
-                // Non-critical – open modal anyway
-            }
-
             let statusPillHTML = '';
             if (doc.security_level === 'Open') {
                 statusPillHTML = `<span class="status-pill open-badge"><i data-lucide="shield-check" class="badge-icon"></i>Open</span>`;
@@ -525,8 +506,8 @@
             
             if (createKeywordsInput) {
                 createKeywordsInput.addEventListener('input', function(e) {
-                    if (this.value.includes(' ') || this.value.includes(',')) {
-                        const parts = this.value.split(/[\s,]+/);
+                    if (this.value.includes(',')) {
+                        const parts = this.value.split(/,+/);
                         for (let i = 0; i < parts.length - 1; i++) {
                             const tag = parts[i].trim();
                             if (tag && !createKeywordTags.includes(tag)) {
@@ -640,8 +621,8 @@
             
             if (keywordsInput) {
                 keywordsInput.addEventListener('input', function(e) {
-                    if (this.value.includes(' ') || this.value.includes(',')) {
-                        const parts = this.value.split(/[\s,]+/);
+                    if (this.value.includes(',')) {
+                        const parts = this.value.split(/,+/);
                         for (let i = 0; i < parts.length - 1; i++) {
                             addTag(parts[i]);
                         }

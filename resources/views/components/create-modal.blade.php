@@ -115,7 +115,7 @@
                 </div>
 
                 <div class="modal-form-group">
-                    <label class="modal-label" for="doc-create-keywords-input">Keywords (type and press Space)</label>
+                    <label class="modal-label" for="doc-create-keywords-input">Keywords (type and press Enter)</label>
                     <div class="tags-input-container" id="create-keywords-container">
                         <input type="text" id="doc-create-keywords-input" class="tags-input" placeholder="e.g. report, Q2, finance...">
                     </div>

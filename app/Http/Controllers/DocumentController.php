@@ -7,12 +7,29 @@ use App\Models\Document;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class DocumentController extends Controller
 {
     public function upload(Request $request)
     {
+        $user = Auth::user();
+
+        if (! $user->hasPin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You have not set a PIN yet. Please set your PIN on the profile page.',
+            ], 422);
+        }
+
+        if (! Hash::check((string) $request->input('pin'), $user->pin)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Incorrect PIN.',
+            ], 422);
+        }
+
         $request->validate([
             'title' => 'required|string|max:255',
             'category' => 'required|string|max:255',
