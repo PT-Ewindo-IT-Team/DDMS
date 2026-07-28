@@ -1031,16 +1031,9 @@
             const accessSetting = doc.access_setting;
             const docId = doc.id;
 
-            let statusPillHTML = '';
-            if (status === 'Open') {
-                statusPillHTML = `<span class="status-pill open-badge"><i data-lucide="shield-check" class="badge-icon"></i>Open</span>`;
-            } else if (status === 'Confidential') {
-                statusPillHTML = `<span class="status-pill conf-badge"><i data-lucide="shield-alert" class="badge-icon"></i>Confidential</span>`;
-            } else {
-                statusPillHTML = `<span class="status-pill ts-badge"><i data-lucide="shield" class="badge-icon"></i>Top Secret</span>`;
-            }
-
-            let titleHTML = `<h4 class="doc-title">${title}</h4>`;
+            // Badge nempel di kanan judul, bukan di ujung baris.
+            const badgesHTML = buildDocBadges(doc);
+            const titleHTML = `<div class="doc-title-row"><h4 class="doc-title">${title}</h4>${badgesHTML}</div>`;
 
             if (qmsDeptList) {
                 let deptCard = document.querySelector(`.department-card[data-id="${deptId}"]`);
@@ -1116,7 +1109,7 @@
                     <div class="doc-left-area">
                         <i data-lucide="file" class="doc-type-icon"></i>
                         <div class="doc-details">
-                            <h4 class="doc-title">${title}</h4>
+                            ${titleHTML}
                             <span class="doc-code">${docCode}</span>
                             <div class="doc-metadata">
                                 <span class="meta-item"><i data-lucide="clock" class="meta-icon"></i>Created: ${todayStr}</span>
@@ -1125,7 +1118,6 @@
                             </div>
                         </div>
                     </div>
-                    <div class="doc-right-area">${statusPillHTML}</div>
                 `;
                 
                 docList.insertBefore(docItem, docList.firstChild);
@@ -1231,7 +1223,6 @@
                             </div>
                         </div>
                     </div>
-                    <div class="doc-right-area">${statusPillHTML}</div>
                 `;
                 
                 docList.insertBefore(docItem, docList.firstChild);

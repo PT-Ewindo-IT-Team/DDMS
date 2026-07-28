@@ -657,6 +657,14 @@ textarea {
     flex-direction: column;
 }
 
+/* Judul + badge (security, lalu expiry) duduk sebaris */
+.doc-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 .doc-title {
     font-size: 0.9rem;
     font-weight: 600;
@@ -728,6 +736,21 @@ textarea {
     background-color: var(--red-bg);
     color: var(--red-dark);
     border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+/* Masa berlaku: netral selama masih berlaku, merah kalau sudah lewat */
+.expiry-pill {
+    background-color: #f1f5f9;
+    color: var(--text-muted);
+    border: 1px solid var(--border-light);
+    font-weight: 500;
+}
+
+.expiry-pill.is-expired {
+    background-color: var(--red-bg);
+    color: var(--red-dark);
+    border-color: rgba(239, 68, 68, 0.2);
+    font-weight: 600;
 }
 
 /* Responsive adjustments */
