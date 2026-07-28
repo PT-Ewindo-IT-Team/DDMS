@@ -273,7 +273,7 @@ function openHistoryModal() {
         events.push({
             type: 'view',
             title: 'Document Viewed',
-            user: doc.last_seen_by_name || (doc.last_seen_by ? doc.last_seen_by.name : 'System'),
+            user: doc.last_seen_by_name || 'System',
             detail: null,
             time: viewTime,
             dotClass: 'green',

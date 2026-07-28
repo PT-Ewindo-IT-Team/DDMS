@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Department;
 use App\Models\Document;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,7 @@ class DocumentUploadTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        Department::create(['code' => 'it', 'name' => 'IT Department']);
     }
 
     private function getUploadData($file)
@@ -28,6 +30,7 @@ class DocumentUploadTest extends TestCase
             'document_type' => 'Internal',
             'access_setting' => 'Allow Download',
             'security_level' => 'Open',
+            'department' => 'it',
             'pin' => '123456',
             'file' => $file,
         ];
@@ -35,7 +38,7 @@ class DocumentUploadTest extends TestCase
 
     public function test_user_can_upload_allowed_file_types(): void
     {
-        $user = User::factory()->create(['pin' => bcrypt('123456')]);
+        $user = User::factory()->create(['pin' => bcrypt('123456'), 'department' => 'it']);
 
         $allowedExtensions = ['pdf'];
 
@@ -57,7 +60,7 @@ class DocumentUploadTest extends TestCase
 
     public function test_user_cannot_upload_disallowed_file_types(): void
     {
-        $user = User::factory()->create(['pin' => bcrypt('123456')]);
+        $user = User::factory()->create(['pin' => bcrypt('123456'), 'department' => 'it']);
 
         $disallowedExtensions = ['png', 'jpg', 'docx', 'txt', 'xls', 'xlsx', 'xlss', 'csv'];
 
@@ -103,7 +106,7 @@ class DocumentUploadTest extends TestCase
     {
         $user = User::factory()->create();
         $file = UploadedFile::fake()->create('doc.pdf', 100);
-        
+
         $doc = Document::create([
             'document_code' => 'TEST-01',
             'title' => 'Test PDF',
@@ -129,7 +132,7 @@ class DocumentUploadTest extends TestCase
         $creator = User::factory()->create();
         $otherUser = User::factory()->create();
         $file = UploadedFile::fake()->create('doc.pdf', 100);
-        
+
         $doc = Document::create([
             'document_code' => 'TEST-02',
             'title' => 'Test PDF',

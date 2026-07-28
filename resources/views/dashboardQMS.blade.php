@@ -220,28 +220,15 @@
         const currentUserName = "{{ auth()->user()->name ?? 'User' }}";
         const currentUserId = {{ $currentUserId ?? 'null' }};
         const currentUserHasPin = @json((bool) auth()->user()->pin);
+        window.DDMS = {
+            currentUserDepartment: @json($currentUserDepartment),
+            departments: @json($departments),
+        };
         window.allDocuments = [];
         window.forMeDocuments = [];
 
         // View/Edit/Delete Document Helpers
-        async function viewMyDoc(id) {
-            const doc = window.allDocuments.find(d => d.id === id);
-            if (!doc) return;
-            
-            let statusPillHTML = '';
-            if (doc.security_level === 'Open') {
-                statusPillHTML = `<span class="status-pill open-badge"><i data-lucide="shield-check" class="badge-icon"></i>Open</span>`;
-            } else if (doc.security_level === 'Confidential') {
-                statusPillHTML = `<span class="status-pill conf-badge"><i data-lucide="shield-alert" class="badge-icon"></i>Confidential</span>`;
-            } else {
-                statusPillHTML = `<span class="status-pill ts-badge"><i data-lucide="shield" class="badge-icon"></i>Top Secret</span>`;
-            }
-            
-            const createdDateObj = new Date(doc.created_at || doc.date_created || Date.now());
-            const todayStr = createdDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            
-            openDocDetailModal(doc, statusPillHTML, todayStr);
-        }
+        // viewMyDoc() ada di public/js/dashboard-shared.js — sama untuk semua dashboard.
 
         function renderMyDocumentsTable() {
             const tbody = document.getElementById('my-documents-tbody');
@@ -748,12 +735,14 @@
             if (deptList) deptList.style.display = 'flex';
             if (emptyState) emptyState.style.display = 'none';
 
+            const myDept = (window.DDMS && window.DDMS.currentUserDepartment) || null;
+
             document.querySelectorAll('.department-card').forEach(deptCard => {
                 const deptId = deptCard.getAttribute('data-id');
                 let deptHasMatch = false;
 
-                // If filter is "my", we only show IT department (deptId === 'it')
-                if (activeFilter === 'my' && deptId !== 'it') {
+                // "My Department" = department milik user yang sedang login, bukan hardcode 'it'
+                if (activeFilter === 'my' && deptId !== myDept) {
                     deptCard.style.display = 'none';
                     return;
                 }
@@ -793,6 +782,19 @@
                     deptCard.style.display = 'none';
                 }
             });
+
+            // Kalau user memang tidak punya department, jelaskan; jangan diam saja.
+            const emptyStateTitle = emptyState ? emptyState.querySelector('.empty-state-title') : null;
+            const emptyStateText = emptyState ? emptyState.querySelector('.empty-state-text') : null;
+
+            if (activeFilter === 'my' && !myDept) {
+                if (emptyStateTitle) emptyStateTitle.textContent = 'No department assigned';
+                if (emptyStateText) emptyStateText.textContent = 'Your account is not assigned to any department yet. Contact the administrator.';
+                if (emptyState) emptyState.style.display = 'flex';
+            } else {
+                if (emptyStateTitle) emptyStateTitle.textContent = 'No shared documents';
+                if (emptyStateText) emptyStateText.textContent = 'Documents shared with you from other departments will appear here.';
+            }
         }
         // Upload Modal Global Variables
         let currentUploadStep = 1;
@@ -872,6 +874,14 @@
                 downloadBtn.style.display = 'inline-flex';
                 downloadBtn.href = "{{ url('/documents/download') }}/" + doc.id;
                 downloadBtn.target = "_blank";
+                downloadBtn.onclick = function () {
+                    // Catat dulu, biarkan browser tetap lanjut ke href (jangan preventDefault)
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                    fetch(`/documents/${doc.id}/view`, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
+                    }).catch(() => {});
+                };
                 if (viewBtn) viewBtn.style.display = 'none';
             } else {
                 downloadBtn.style.display = 'none';
@@ -1177,6 +1187,10 @@
                     viewMyDoc(docId);
                 };
                 docItem.setAttribute('data-status', status);
+                if (doc.can_open === false) {
+                    docItem.classList.add('doc-restricted');
+                    docItem.setAttribute('title', 'You are not authorized to open this document');
+                }
                 const lastSeenLabel1 = doc.last_seen_by_name ? 'Last seen by: ' + doc.last_seen_by_name : '—';
                 docItem.innerHTML = `
                     <div class="doc-left-area">
@@ -1289,6 +1303,10 @@
                     viewMyDoc(docId);
                 };
                 docItem.setAttribute('data-status', status);
+                if (doc.can_open === false) {
+                    docItem.classList.add('doc-restricted');
+                    docItem.setAttribute('title', 'You are not authorized to open this document');
+                }
                 const lastSeenLabel2 = doc.last_seen_by_name ? 'Last seen by: ' + doc.last_seen_by_name : '—';
                 docItem.innerHTML = `
                     <div class="doc-left-area">

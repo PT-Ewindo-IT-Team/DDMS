@@ -2,8 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Department;
 use App\Models\Document;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -16,11 +17,13 @@ class DocumentCreateAndDeleteTest extends TestCase
     {
         parent::setUp();
         Storage::fake('public');
+        Department::create(['code' => 'it', 'name' => 'IT Department']);
     }
 
     public function test_user_can_create_document_from_template(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['department' => 'it', 'pin' => bcrypt('123456')]);
+        $authorizedUser = User::factory()->create(['department' => 'it']);
 
         $createData = [
             'title' => 'Standard SOP Document',
@@ -33,6 +36,9 @@ class DocumentCreateAndDeleteTest extends TestCase
             'manual_document_number' => 'SOP-2026-001',
             'date_created' => '2026-07-09',
             'keywords' => 'SOP,manual,testing',
+            'department' => 'it',
+            'pin' => '123456',
+            'authorized_users' => json_encode([$authorizedUser->id]),
         ];
 
         $response = $this->actingAs($user)
@@ -46,10 +52,10 @@ class DocumentCreateAndDeleteTest extends TestCase
         $document = $response->json('document');
         $this->assertEquals('Created', $document['source_type']);
         $this->assertEquals('Standard SOP Document', $document['title']);
-        
+
         // Assert mock file was created in storage
         Storage::disk('public')->assertExists($document['file_path']);
-        
+
         // Assert database row exists
         $this->assertDatabaseHas('documents', [
             'id' => $document['id'],

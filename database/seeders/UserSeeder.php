@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
@@ -12,24 +12,28 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        \App\Models\User::factory()->create([
+        User::factory()->create([
             'name' => 'PIC User',
             'email' => 'pic@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'PIC',
-            'department' => 'hr',
+            // Sengaja satu department sama dengan Staff & Manager (di bawah) —
+            // supaya skenario "PIC buat dokumen Top Secret ke Manager, Staff
+            // di department yang sama tapi restricted" bisa langsung dites.
+            'department' => 'it',
             'pin' => bcrypt('123456'),
         ]);
 
-        \App\Models\User::factory()->create([
+        User::factory()->create([
             'name' => 'QMS User',
             'email' => 'qms@ewindo.com',
             'password' => bcrypt('password'),
             'role' => 'QMS',
+            'department' => 'qms',
             'pin' => bcrypt('123456'),
         ]);
 
-        \App\Models\User::factory()->create([
+        User::factory()->create([
             'name' => 'Staff User',
             'email' => 'staff@ewindo.com',
             'password' => bcrypt('password'),
@@ -38,7 +42,7 @@ class UserSeeder extends Seeder
             // sengaja tanpa PIN — buat tes skenario "belum set PIN"
         ]);
 
-        \App\Models\User::factory()->create([
+        User::factory()->create([
             'name' => 'Manager User',
             'email' => 'manager@ewindo.com',
             'password' => bcrypt('password'),

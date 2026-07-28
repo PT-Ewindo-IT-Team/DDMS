@@ -90,6 +90,54 @@
             });
         }
 
+        /**
+         * Bikin badge status sesuai security level.
+         */
+        function buildStatusPill(level) {
+            if (level === 'Open') {
+                return `<span class="status-pill open-badge"><i data-lucide="shield-check" class="badge-icon"></i>Open</span>`;
+            }
+            if (level === 'Confidential') {
+                return `<span class="status-pill conf-badge"><i data-lucide="shield-alert" class="badge-icon"></i>Confidential</span>`;
+            }
+            return `<span class="status-pill ts-badge"><i data-lucide="shield" class="badge-icon"></i>Top Secret</span>`;
+        }
+
+        /**
+         * Buka dokumen dari daftar.
+         *
+         * Alurnya ikut flag dari server (can_open / requires_pin):
+         *  - tidak berhak            → warning saja, berhenti. TIDAK ada PIN.
+         *  - berhak + butuh PIN      → warning → PIN → modal detail
+         *  - berhak + tidak butuh    → langsung modal detail
+         */
+        async function viewMyDoc(id) {
+            const doc = (window.allDocuments || []).find(d => d.id === id)
+                     || (window.forMeDocuments || []).find(d => d.id === id);
+            if (!doc) return;
+
+            const statusPillHTML = buildStatusPill(doc.security_level);
+            const createdDateObj = new Date(doc.created_at || doc.date_created || Date.now());
+            const todayStr = createdDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            // Dokumen ini bukan buat dia — cukup kasih tahu, jangan tawarkan PIN.
+            if (!doc.can_open) {
+                showRestrictedAlert(doc.document_code || 'Unknown ID', doc.security_level);
+                return;
+            }
+
+            if (doc.requires_pin) {
+                showRestrictedAlert(doc.document_code || 'Unknown ID', doc.security_level, function () {
+                    showPinModal(doc.document_code || 'Unknown ID', function () {
+                        openDocDetailModal(doc, statusPillHTML, todayStr);
+                    });
+                });
+                return;
+            }
+
+            openDocDetailModal(doc, statusPillHTML, todayStr);
+        }
+
         function openCreateModal() {
             showAlert('Create Document feature is under development.', 'info');
         }
@@ -115,41 +163,38 @@
             document.getElementById('create-modal-next-btn').disabled = false;
         }
 
-        function setupCreateModalDepartmentOptions() {
-            const deptSelect = document.getElementById('doc-create-dept');
-            if (!deptSelect) return;
-            
+        /**
+         * Isi <select> department dari window.DDMS.departments (server-driven,
+         * bukan hardcode). Dipakai upload modal dan create modal.
+         * QMS boleh menaruh dokumen di department mana pun; role lain terkunci
+         * ke department-nya sendiri.
+         */
+        function fillDepartmentSelect(selectId) {
+            const deptSelect = document.getElementById(selectId);
+            if (!deptSelect) return false;
             deptSelect.innerHTML = '';
-            
+
             const isQms = !!document.getElementById('departments-list');
-            
-            if (isQms) {
-                const depts = [
-                    { id: 'it', name: 'IT Department' },
-                    { id: 'hr', name: 'HR Department' },
-                    { id: 'finance', name: 'Finance Department' },
-                    { id: 'qa', name: 'QA Department' }
-                ];
-                depts.forEach(d => {
-                    const opt = document.createElement('option');
-                    opt.value = d.id;
-                    opt.textContent = d.name;
-                    deptSelect.appendChild(opt);
-                });
-                document.getElementById('create-dept-form-group').style.display = 'block';
-                document.getElementById('create-folder-form-group').style.display = 'block';
-            } else {
-                let userDeptId = 'it';
-                let userDeptName = 'IT Department';
-                
+            const all = (window.DDMS && window.DDMS.departments) || [];
+            const myDept = (window.DDMS && window.DDMS.currentUserDepartment) || null;
+            const options = isQms ? all : all.filter(d => d.code === myDept);
+
+            options.forEach(d => {
                 const opt = document.createElement('option');
-                opt.value = userDeptId;
-                opt.textContent = userDeptName;
+                opt.value = d.code;
+                opt.textContent = d.name;
                 deptSelect.appendChild(opt);
-                
-                document.getElementById('create-dept-form-group').style.display = 'none';
-                document.getElementById('create-folder-form-group').style.display = 'none';
-            }
+            });
+
+            return isQms;
+        }
+
+        function setupCreateModalDepartmentOptions() {
+            const isQms = fillDepartmentSelect('doc-create-dept');
+
+            document.getElementById('create-dept-form-group').style.display = isQms ? 'block' : 'none';
+            document.getElementById('create-folder-form-group').style.display = isQms ? 'block' : 'none';
+
             updateCreateFolderOptions();
         }
 
@@ -160,7 +205,9 @@
             
             const deptId = deptSelect.value;
             folderSelect.innerHTML = '';
-            
+
+            if (!deptId) return;
+
             const folders = [
                 { value: deptId + '_manuals', text: 'Manuals' },
                 { value: deptId + '_procedures', text: 'Work Procedures' },
@@ -367,7 +414,10 @@
             formData.append('security_level', document.getElementById('doc-create-status').value);
             formData.append('keywords', document.getElementById('doc-create-keywords').value);
             formData.append('template', selectedCreateTemplate);
-            
+
+            const createPin = Array.from(document.querySelectorAll('.create-pin-box')).map(b => b.value).join('');
+            formData.append('pin', createPin);
+
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             
             try {
@@ -478,6 +528,16 @@
                     'warning',
                     'PIN Not Set',
                     function () { window.location.href = '/profile'; }
+                );
+                return;
+            }
+
+            const isQms = !!document.getElementById('departments-list');
+            if (!isQms && !(window.DDMS && window.DDMS.currentUserDepartment)) {
+                showAlert(
+                    'Your account is not assigned to any department yet. Contact the administrator.',
+                    'warning',
+                    'Department Not Set'
                 );
                 return;
             }
@@ -600,36 +660,11 @@
         }
 
         function setupModalDepartmentOptions() {
-            const deptSelect = document.getElementById('doc-upload-dept');
-            if (!deptSelect) return;
-            deptSelect.innerHTML = '';
+            const isQms = fillDepartmentSelect('doc-upload-dept');
 
-            // Check if we are on QMS dashboard (which has multiple departments)
-            const qmsDeptList = document.getElementById('departments-list');
-            
-            if (qmsDeptList) {
-                // QMS View has multiple departments
-                const depts = [
-                    { id: 'it', name: 'IT Department' },
-                    { id: 'hr', name: 'HR Department' },
-                    { id: 'finance', name: 'Finance Department' },
-                    { id: 'qa', name: 'QA Department' }
-                ];
-                depts.forEach(d => {
-                    const opt = document.createElement('option');
-                    opt.value = d.id;
-                    opt.textContent = d.name;
-                    deptSelect.appendChild(opt);
-                });
-                document.getElementById('dept-form-group').style.display = 'flex';
-            } else {
-                // Staff / Manager / PIC View only has IT Department (implied)
-                const opt = document.createElement('option');
-                opt.value = 'it';
-                opt.textContent = 'IT Department';
-                deptSelect.appendChild(opt);
-                document.getElementById('dept-form-group').style.display = 'none';
-            }
+            const group = document.getElementById('dept-form-group');
+            if (group) group.style.display = isQms ? 'flex' : 'none';
+
             updateFolderOptions();
         }
 
@@ -641,29 +676,13 @@
             const selectedDept = deptSelect.value;
             folderSelect.innerHTML = '';
 
-            let folders = [];
-            if (selectedDept === 'it') {
-                folders = [
-                    { id: 'it_tech_reports', name: 'Technical Reports' },
-                    { id: 'it_incident_reports', name: 'Incident Reports' },
-                    { id: 'it_change_requests', name: 'Change Requests' }
-                ];
-            } else if (selectedDept === 'hr') {
-                folders = [
-                    { id: 'hr_perf_reviews', name: 'Performance Reviews' },
-                    { id: 'hr_policies', name: 'HR Policies' }
-                ];
-            } else if (selectedDept === 'finance') {
-                folders = [
-                    { id: 'fin_budget', name: 'Budget Sheets' },
-                    { id: 'fin_expenses', name: 'Expense Reports' }
-                ];
-            } else if (selectedDept === 'qa') {
-                folders = [
-                    { id: 'qa_test_logs', name: 'Test Logs' },
-                    { id: 'qa_release', name: 'Release Guidelines' }
-                ];
-            }
+            if (!selectedDept) return;
+
+            const folders = [
+                { id: selectedDept + '_manuals', name: 'Manuals' },
+                { id: selectedDept + '_procedures', name: 'Work Procedures' },
+                { id: selectedDept + '_instructions', name: 'Work Instructions' }
+            ];
 
             folders.forEach(f => {
                 const opt = document.createElement('option');
