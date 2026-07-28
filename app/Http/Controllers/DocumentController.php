@@ -430,8 +430,9 @@ class DocumentController extends Controller
             ->get();
 
         $documents->each(function (Document $document) use ($user) {
-            $document->setAttribute('can_open', $document->canBeOpenedBy($user));
-            $document->setAttribute('requires_pin', $document->requiresPin());
+            $canOpen = $document->canBeOpenedBy($user);
+            $document->setAttribute('can_open', $canOpen);
+            $document->setAttribute('requires_pin', $canOpen && $document->requiresPin());
             $document->setAttribute('last_seen_by_name', $document->lastSeenBy->name ?? null);
         });
 

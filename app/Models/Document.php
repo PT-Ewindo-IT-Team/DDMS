@@ -106,7 +106,7 @@ class Document extends Model
      */
     public function requiresPin(): bool
     {
-        return in_array($this->security_level, ['Confidential', 'Top Secret'], true);
+        return $this->security_level === 'Top Secret';
     }
 
     /**
