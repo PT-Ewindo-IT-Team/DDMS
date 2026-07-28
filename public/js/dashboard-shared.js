@@ -104,6 +104,40 @@
         }
 
         /**
+         * Badge masa berlaku dokumen. Cuma muncul kalau date_expiry diisi.
+         * Yang sudah lewat tanggalnya dibikin merah biar kelihatan sekilas.
+         */
+        function buildExpiryPill(dateExpiry) {
+            if (!dateExpiry) return '';
+
+            // Kolomnya DATE ("2026-12-31"), jadi rakit manual biar tidak digeser
+            // timezone kalau dilempar ke new Date() mentah-mentah.
+            const parts = String(dateExpiry).slice(0, 10).split('-');
+            if (parts.length !== 3) return '';
+
+            const expiryDate = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+            if (isNaN(expiryDate)) return '';
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const isExpired = expiryDate < today;
+            const dateStr = expiryDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            return `<span class="status-pill expiry-pill${isExpired ? ' is-expired' : ''}">`
+                 + `<i data-lucide="${isExpired ? 'calendar-x' : 'calendar-clock'}" class="badge-icon"></i>`
+                 + `${isExpired ? 'Expired' : 'Expires'} ${dateStr}</span>`;
+        }
+
+        /**
+         * Badge yang nempel di sebelah kanan judul dokumen:
+         * security level dulu, baru masa berlaku (kalau ada).
+         */
+        function buildDocBadges(doc) {
+            return buildStatusPill(doc.security_level) + buildExpiryPill(doc.date_expiry);
+        }
+
+        /**
          * Buka dokumen dari daftar.
          *
          * Alurnya ikut flag dari server (can_open / requires_pin):
