@@ -888,6 +888,62 @@ textarea {
     height: 14px;
 }
 
+/* ============================================================ */
+/* Request Section (sub-tabs + New Request button)               */
+/* ============================================================ */
+
+.request-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.request-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    background-color: var(--blue-primary);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    border-radius: 9999px;
+    padding: 0 5px;
+    margin-left: 2px;
+    line-height: 1;
+}
+
+.new-request-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--blue-primary);
+    color: #ffffff;
+    border: none;
+    padding: 0.6rem 1.25rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-family: var(--font-primary);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.new-request-btn:hover {
+    background-color: var(--blue-hover);
+}
+
+.new-request-btn .btn-icon {
+    width: 16px;
+    height: 16px;
+}
+
 /* Staff View Folder Cards */
 .folders-root-list {
     display: flex;
@@ -2857,4 +2913,62 @@ textarea {
     border-radius: 999px;
     margin-left: 0.5rem;
     align-self: center;
+}
+
+/* My Requests Status Badges */
+.request-status-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    line-height: 1;
+}
+.status-pending {
+    background-color: #fef3c7;
+    color: #d97706;
+}
+.status-waiting {
+    background-color: #dbeafe;
+    color: #2563eb;
+}
+.status-rejected {
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+.status-approved {
+    background-color: #dcfce7;
+    color: #16a34a;
+}
+
+.request-filters-bar {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    align-items: flex-end;
+}
+
+/* Custom overrides to match the Request tab design in the screenshot */
+#request-subtabs.toggle-group {
+    border-radius: 9999px;
+    padding: 0.25rem;
+    background-color: #f1f5f9;
+}
+
+#request-subtabs .toggle-btn {
+    border-radius: 9999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+}
+
+.new-request-btn {
+    border-radius: 9999px !important;
+    padding: 0.6rem 1.5rem !important;
+}
+
+/* Make request dropdown selects pill-shaped */
+.request-filters-bar .filter-dropdown-wrapper select {
+    border-radius: 9999px;
+    padding: 0 2.5rem 0 1.25rem;
 }

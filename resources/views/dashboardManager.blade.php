@@ -208,6 +208,121 @@
                 </div>
             </div>
         </section>
+
+        <!-- Request Section -->
+        <section id="request-section" style="display: none; margin-top: 1rem;">
+            <!-- Sub Tabs + New Request Button -->
+            <div class="request-toolbar">
+                <div class="toggle-group" id="request-subtabs">
+                    <button class="toggle-btn" data-request-view="my" onclick="switchRequestSubtab('my', this)">
+                        <i data-lucide="clipboard-list" class="toggle-btn-icon"></i>
+                        My Requests
+                    </button>
+                    <button class="toggle-btn active" data-request-view="pending" onclick="switchRequestSubtab('pending', this)">
+                        <i data-lucide="check-square" class="toggle-btn-icon"></i>
+                        Pending Approval
+                        <span class="request-count-badge" id="request-pending-badge" style="display: none;">0</span>
+                    </button>
+                    <button class="toggle-btn" data-request-view="updated" onclick="switchRequestSubtab('updated', this)">
+                        <i data-lucide="file-text" class="toggle-btn-icon"></i>
+                        Updated Documents
+                    </button>
+                </div>
+
+                <button class="new-request-btn" onclick="openNewRequestModal()">
+                    <i data-lucide="send" class="btn-icon"></i>
+                    New Request
+                </button>
+            </div>
+
+            <!-- My Requests View -->
+            <div id="request-my-view" style="display: none; flex-direction: column; width: 100%;">
+                <div id="request-my-filters" class="request-filters-bar" style="display: none; gap: 1.5rem; margin-bottom: 1.5rem; align-items: flex-end;">
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        <label for="request-my-type-filter" style="font-size: 0.85rem; font-weight: 600; color: #475569;">Request Type</label>
+                        <div class="filter-dropdown-wrapper">
+                            <select id="request-my-type-filter" style="min-width: 180px;" onchange="renderMyRequestsTable()">
+                                <option value="">All Types</option>
+                                <option value="New Document">New Document</option>
+                                <option value="Revision">Revision</option>
+                                <option value="Copy Document">Copy Document</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        <label for="request-my-month-filter" style="font-size: 0.85rem; font-weight: 600; color: #475569;">Month</label>
+                        <div class="filter-dropdown-wrapper">
+                            <select id="request-my-month-filter" style="min-width: 180px;" onchange="renderMyRequestsTable()">
+                                <option value="">All Months</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="request-my-table-wrapper" class="my-documents-table-wrapper" style="display: none;">
+                    <table class="my-documents-table">
+                        <thead>
+                            <tr>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Request Date</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Document Name</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Request Type</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent; text-align: center;">Approval Chain</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Status</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent; text-align: center; width: 80px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="request-my-tbody">
+                            <!-- Dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="empty-state-card" id="request-my-empty" style="display: flex; width: 100%;">
+                    <div class="empty-state-content">
+                        <i data-lucide="inbox" class="empty-state-icon"></i>
+                        <h4 class="empty-state-title">No requests yet</h4>
+                        <p class="empty-state-text">Requests you submit will appear here.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Approval View -->
+            <div id="request-pending-view" style="display: none; flex-direction: column; width: 100%;">
+                <div id="request-pending-table-wrapper" class="my-documents-table-wrapper" style="display: none;">
+                    <table class="my-documents-table">
+                        <thead>
+                            <tr>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Request Date</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Requested By</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Document Name</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent;">Request Type</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent; text-align: center;">Approval Chain</th>
+                                <th style="text-transform: none; font-weight: 600; color: #475569; background-color: transparent; text-align: center; width: 120px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="request-pending-tbody">
+                            <!-- Dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state-card" id="request-pending-empty" style="display: flex; width: 100%;">
+                    <div class="empty-state-content">
+                        <i data-lucide="square-check" class="empty-state-icon"></i>
+                        <h4 class="empty-state-title">All clear</h4>
+                        <p class="empty-state-text">No requests awaiting action</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Updated Documents View -->
+            <div class="empty-state-card" id="request-updated-view">
+                <div class="empty-state-content">
+                    <i data-lucide="file-clock" class="empty-state-icon"></i>
+                    <h4 class="empty-state-title">No updated documents</h4>
+                    <p class="empty-state-text">Documents updated through approved requests will appear here.</p>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Upload Document Modal Component -->
@@ -217,6 +332,7 @@
     <script>
         const currentUserName = "{{ auth()->user()->name ?? 'User' }}";
         const currentUserId = {{ $currentUserId ?? 'null' }};
+        const currentUserRole = "{{ auth()->user()->role ?? 'Manager' }}";
         const currentUserHasPin = @json((bool) auth()->user()->pin);
         window.DDMS = {
             currentUserDepartment: @json($currentUserDepartment),
@@ -570,7 +686,7 @@
             }
 
             // Setup Toggle Tab Handlers
-            const toggleButtons = document.querySelectorAll('.toggle-btn');
+            const toggleButtons = document.querySelectorAll('.quick-toggle-row .toggle-btn');
             toggleButtons.forEach(btn => {
                 btn.addEventListener('click', function() {
                     toggleButtons.forEach(b => b.classList.remove('active'));

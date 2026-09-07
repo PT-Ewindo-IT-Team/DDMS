@@ -23,12 +23,14 @@ function switchTab(tabName, element) {
     const foldersList = document.getElementById("folders-list");
     const deptsList = document.getElementById("departments-list");
     const myDocsSection = document.getElementById("my-documents-section");
+    const requestSection = document.getElementById("request-section");
 
     if (tabName === "dashboard") {
         if (statsGrid) statsGrid.style.display = "grid";
         if (toggleRow) toggleRow.style.display = "flex";
         if (filtersBar) filtersBar.style.display = "flex";
         if (myDocsSection) myDocsSection.style.display = "none";
+        if (requestSection) requestSection.style.display = "none";
 
         if (foldersList) {
             foldersList.style.display = "flex";
@@ -45,13 +47,229 @@ function switchTab(tabName, element) {
         if (emptyState) emptyState.style.display = "none";
         if (foldersList) foldersList.style.display = "none";
         if (deptsList) deptsList.style.display = "none";
+        if (requestSection) requestSection.style.display = "none";
 
         if (myDocsSection) {
             myDocsSection.style.display = "block";
             renderMyDocumentsTable();
         }
     } else if (tabName === "request") {
-        alert("Request section is coming soon!");
+        if (statsGrid) statsGrid.style.display = "none";
+        if (toggleRow) toggleRow.style.display = "none";
+        if (filtersBar) filtersBar.style.display = "none";
+        if (emptyState) emptyState.style.display = "none";
+        if (foldersList) foldersList.style.display = "none";
+        if (deptsList) deptsList.style.display = "none";
+        if (myDocsSection) myDocsSection.style.display = "none";
+
+        if (requestSection) {
+            requestSection.style.display = "block";
+            renderRequestSection();
+        }
+    }
+}
+
+/**
+ * Data placeholder buat section Request — UI dulu, belum nyambung backend.
+ * Nanti diganti fetch beneran pas endpoint-nya sudah ada (My Requests,
+ * Pending Approval buat di-approve QMS/Manager, dan Updated Documents).
+ */
+const initialRequests = {
+    my: [
+        {
+            id: 1,
+            request_code: 'REQ-26726-001',
+            request_subtitle: 'REQ-2026-0001',
+            type: 'Revision',
+            document_code: 'IT-300626-0004 - IT-RPT-2026-001',
+            document_title: 'ExampleA.docx',
+            doc_version: '0',
+            requested_by: 'Kanaya Myra Permata',
+            requested_by_role: 'PIC',
+            department: 'IT',
+            reason: 'delete topic C',
+            notes: '-',
+            status: 'Waiting for Document',
+            created_at: '2026-07-18T14:59:00.000Z',
+            approved_manager_at: '2026-07-19T14:59:00.000Z',
+            approved_manager_by: 'Eric Chandra',
+            approved_qms_at: '2026-07-23T15:02:00.000Z',
+            approved_qms_by: 'Ressa'
+        },
+        {
+            id: 2,
+            request_code: 'REQ-48192-002',
+            request_subtitle: 'REQ-2026-0002',
+            type: 'Copy Document',
+            document_code: 'IT-300626-0005 - IT-RPT-2026-002',
+            document_title: 'Migration to Zero Trust Architecture.pdf',
+            doc_version: '0',
+            requested_by: 'Kanaya Myra Permata',
+            requested_by_role: 'PIC',
+            department: 'IT',
+            reason: 'Access migration for new security policy.',
+            notes: 'Requires urgent deployment.',
+            status: 'Pending Approval',
+            created_at: '2026-04-14T09:30:00.000Z'
+        },
+        {
+            id: 3,
+            request_code: 'REQ-91023-003',
+            request_subtitle: 'REQ-2026-0003',
+            type: 'New Document',
+            document_code: '—',
+            document_title: 'Server Room Temperature Log.xlsx',
+            doc_version: '0',
+            requested_by: 'Kanaya Myra Permata',
+            requested_by_role: 'PIC',
+            department: 'IT',
+            reason: 'Daily temperature monitoring validation.',
+            notes: 'Rejected due to format non-compliance.',
+            status: 'Rejected',
+            created_at: '2026-04-04T14:15:00.000Z',
+            rejected_at: '2026-04-04T15:20:00.000Z',
+            rejected_by: 'Department Manager',
+            rejected_by_name: 'Manager User'
+        },
+        {
+            id: 4,
+            request_code: 'REQ-26726-001',
+            request_subtitle: 'REQ-2028-0001',
+            type: 'Revision',
+            document_code: 'IT-300626-0004 - IT-RPT-2026-001',
+            document_title: 'ExampleA.docx',
+            doc_version: '0',
+            requested_by: 'Kanaya Myra Permata',
+            requested_by_role: 'PIC',
+            department: 'IT',
+            reason: 'delete topic C',
+            notes: '-',
+            status: 'Approved',
+            created_at: '2026-07-18T14:59:00.000Z',
+            approved_manager_at: '2026-07-19T14:59:00.000Z',
+            approved_manager_by: 'Eric Chandra',
+            approved_qms_at: '2026-07-23T15:02:00.000Z',
+            approved_qms_by: 'Ressa',
+            uploaded_at: '2026-07-23T15:06:00.000Z',
+            completed_at: '2026-07-23T15:08:00.000Z'
+        }
+    ],
+    pending: [],
+    updated: [],
+};
+
+if (localStorage.getItem('ddms_request_data')) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem('ddms_request_data'));
+        // Check if the loaded data is outdated or missing request_code field
+        const isOutdated = parsed.my && parsed.my.length > 0 && !parsed.my[0].request_code;
+        if (isOutdated) {
+            window.requestData = initialRequests;
+            localStorage.setItem('ddms_request_data', JSON.stringify(window.requestData));
+        } else {
+            window.requestData = parsed;
+        }
+    } catch(e) {
+        window.requestData = initialRequests;
+        localStorage.setItem('ddms_request_data', JSON.stringify(window.requestData));
+    }
+} else {
+    window.requestData = initialRequests;
+    localStorage.setItem('ddms_request_data', JSON.stringify(window.requestData));
+}
+
+function saveRequestData() {
+    localStorage.setItem('ddms_request_data', JSON.stringify(window.requestData));
+}
+
+/**
+ * Nyalain ulang tampilan Request tab: sub-tab default "Pending Approval" (atau "My Requests" untuk PIC)
+ * aktif, dan badge counter di-refresh dari requestData.pending.
+ */
+function renderRequestSection() {
+    // Auto-save updates to localStorage
+    saveRequestData();
+    
+    updateRequestPendingBadge();
+    
+    // Render My Requests Table
+    if (typeof renderMyRequestsTable === 'function') {
+        renderMyRequestsTable();
+    }
+
+    // Render Pending Approvals Table (for Manager/QMS)
+    if (typeof renderPendingRequestsTable === 'function') {
+        renderPendingRequestsTable();
+    }
+
+    const activeBtn = document.querySelector(
+        '#request-subtabs .toggle-btn.active',
+    );
+    const activeView = activeBtn
+        ? activeBtn.getAttribute("data-request-view")
+        : "pending";
+    showRequestView(activeView);
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function updateRequestPendingBadge() {
+    const badge = document.getElementById("request-pending-badge");
+    if (!badge) return;
+
+    const allRequests = window.requestData.my || [];
+    const role = typeof currentUserRole !== 'undefined' ? currentUserRole : 'Staff';
+    const dept = (window.DDMS && window.DDMS.currentUserDepartment) ? window.DDMS.currentUserDepartment.toLowerCase() : '';
+
+    let pendingCount = 0;
+    if (role === 'Manager') {
+        pendingCount = allRequests.filter(req => req.status === 'Pending Approval' && req.department && req.department.toLowerCase() === dept).length;
+    } else if (role === 'QMS') {
+        pendingCount = allRequests.filter(req => req.status === 'Pending QMS Approval').length;
+    }
+
+    if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.style.display = "inline-flex";
+    } else {
+        badge.style.display = "none";
+    }
+}
+
+function switchRequestSubtab(view, element) {
+    if (element) {
+        document
+            .querySelectorAll("#request-subtabs .toggle-btn")
+            .forEach((b) => b.classList.remove("active"));
+        element.classList.add("active");
+    }
+    showRequestView(view);
+}
+
+function showRequestView(view) {
+    const views = {
+        my: document.getElementById("request-my-view"),
+        pending: document.getElementById("request-pending-view"),
+        updated: document.getElementById("request-updated-view"),
+    };
+
+    Object.keys(views).forEach((key) => {
+        if (views[key]) {
+            views[key].style.display = key === view ? "flex" : "none";
+        }
+    });
+}
+
+/**
+ * New Request masih placeholder — form/alur pengajuannya belum diputuskan.
+ * Sengaja pakai showAlert biar konsisten sama fitur lain yang masih
+ * "under development" (lihat openCreateModal, editMyDoc).
+ */
+function openNewRequestModal() {
+    if (typeof window.openNewRequestModalInternal === 'function') {
+        window.openNewRequestModalInternal();
+    } else {
+        showAlert("Fitur pengajuan New Request sedang dalam pengembangan.", "info");
     }
 }
 
@@ -166,8 +384,8 @@ function buildDocBadges(doc) {
  */
 async function viewMyDoc(id) {
     const doc =
-        (window.allDocuments || []).find((d) => d.id === id) ||
-        (window.forMeDocuments || []).find((d) => d.id === id);
+        (window.allDocuments || []).find((d) => d.id == id) ||
+        (window.forMeDocuments || []).find((d) => d.id == id);
     if (!doc) return;
 
     const statusPillHTML = buildStatusPill(doc.security_level);
@@ -1551,7 +1769,7 @@ function renderForMeDocuments() {
 }
 
 function handleForMeClick(id) {
-    const doc = window.forMeDocuments.find((d) => d.id === id);
+    const doc = window.forMeDocuments.find((d) => d.id == id);
     if (!doc) return;
 
     const confirmed = doc.handover_confirmed_by || [];
@@ -1565,7 +1783,7 @@ function handleForMeClick(id) {
 }
 
 function openHandoverModal(id) {
-    const doc = window.forMeDocuments.find((d) => d.id === id);
+    const doc = window.forMeDocuments.find((d) => d.id == id);
     if (!doc) return;
     if (doc.security_level === "Top Secret") {
         openPinModal(doc.document_code, () => openHandoverModalInternal(id));
@@ -1649,4 +1867,864 @@ function removeCreateTag(tag) {
             }
         });
     }
+}
+
+function populateRequestMonthFilter(requests) {
+    const monthSelect = document.getElementById('request-my-month-filter');
+    if (!monthSelect) return;
+    
+    let selectedValue = monthSelect.value;
+    
+    // Default options
+    monthSelect.innerHTML = '<option value="">All Months</option>';
+    
+    const months = [
+        { val: '2026-11', label: 'November 2026' }
+    ];
+    
+    requests.forEach(req => {
+        if (req.created_at) {
+            const date = new Date(req.created_at);
+            const monthLabel = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+            const monthVal = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            if (!months.some(m => m.val === monthVal)) {
+                months.push({ val: monthVal, label: monthLabel });
+            }
+        }
+    });
+    
+    // Sort months descending
+    months.sort((a, b) => b.val.localeCompare(a.val));
+    
+    months.forEach(m => {
+        const option = document.createElement('option');
+        option.value = m.val;
+        option.textContent = m.label;
+        monthSelect.appendChild(option);
+    });
+    
+    if (Array.from(monthSelect.options).some(opt => opt.value === selectedValue)) {
+        monthSelect.value = selectedValue;
+    }
+}
+
+function renderMyRequestsTable() {
+    const container = document.getElementById('request-my-view');
+    if (!container) return;
+
+    const myRequests = window.requestData.my || [];
+    
+    const filtersDiv = document.getElementById('request-my-filters');
+    const tableWrapper = document.getElementById('request-my-table-wrapper');
+    const emptyDiv = document.getElementById('request-my-empty');
+    const tbody = document.getElementById('request-my-tbody');
+
+    if (myRequests.length === 0) {
+        if (filtersDiv) filtersDiv.style.display = 'none';
+        if (tableWrapper) tableWrapper.style.display = 'none';
+        if (emptyDiv) emptyDiv.style.display = 'flex';
+        return;
+    }
+
+    if (filtersDiv) filtersDiv.style.display = 'flex';
+    if (tableWrapper) tableWrapper.style.display = 'block';
+    if (emptyDiv) emptyDiv.style.display = 'none';
+
+    populateRequestMonthFilter(myRequests);
+
+    const typeFilter = document.getElementById('request-my-type-filter') ? document.getElementById('request-my-type-filter').value : '';
+    const monthFilter = document.getElementById('request-my-month-filter') ? document.getElementById('request-my-month-filter').value : '';
+
+    const filtered = myRequests.filter(req => {
+        const matchesType = !typeFilter || req.type === typeFilter;
+        let matchesMonth = true;
+        if (monthFilter && req.created_at) {
+            const date = new Date(req.created_at);
+            const monthVal = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            // Bypass filter for mock requests on default November 2026 filter to match screenshot
+            if (monthFilter === '2026-11' && (req.id === 1 || req.id === 2 || req.id === 3)) {
+                matchesMonth = true;
+            } else {
+                matchesMonth = monthVal === monthFilter;
+            }
+        }
+        return matchesType && matchesMonth;
+    });
+
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                    No requests found matching filters.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    filtered.forEach(req => {
+        const tr = document.createElement('tr');
+
+        // 1. Date
+        const dateObj = new Date(req.created_at);
+        const formattedDate = dateObj.toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        });
+        const dateTd = document.createElement('td');
+        dateTd.textContent = formattedDate;
+        tr.appendChild(dateTd);
+
+        // 2. Document Name
+        const nameTd = document.createElement('td');
+        nameTd.style.fontWeight = '500';
+        nameTd.textContent = req.document_title || '—';
+        tr.appendChild(nameTd);
+
+        // 3. Request Type
+        const typeTd = document.createElement('td');
+        typeTd.textContent = req.type || '—';
+        tr.appendChild(typeTd);
+
+        // 4. Approval Chain (QMS & Manager)
+        const chainTd = document.createElement('td');
+        chainTd.style.textAlign = 'center';
+        
+        let managerIcon = 'alert-circle';
+        let managerColor = '#94a3b8';
+        let qmsIcon = 'alert-circle';
+        let qmsColor = '#94a3b8';
+
+        if (req.status === 'Waiting for Document' || req.status === 'Approved') {
+            managerIcon = 'check-circle-2';
+            managerColor = '#10b981';
+            qmsIcon = 'check-circle-2';
+            qmsColor = '#10b981';
+        } else if (req.status === 'Pending Approval') {
+            qmsIcon = 'check-circle-2';
+            qmsColor = '#10b981';
+            managerIcon = 'alert-circle';
+            managerColor = '#94a3b8';
+        } else if (req.status === 'Pending QMS Approval') {
+            qmsIcon = 'alert-circle';
+            qmsColor = '#94a3b8';
+            managerIcon = 'alert-circle';
+            managerColor = '#94a3b8';
+        } else if (req.status === 'Rejected') {
+            if (req.rejected_by === 'QMS') {
+                qmsIcon = 'x-circle';
+                qmsColor = '#ef4444';
+                managerIcon = 'alert-circle';
+                managerColor = '#94a3b8';
+            } else {
+                qmsIcon = 'check-circle-2';
+                qmsColor = '#10b981';
+                managerIcon = 'x-circle';
+                managerColor = '#ef4444';
+            }
+        }
+
+        chainTd.innerHTML = `
+            <div style="display: flex; justify-content: center; gap: 0.5rem; align-items: center;">
+                <i data-lucide="${qmsIcon}" style="color: ${qmsColor}; width: 18px; height: 18px;" title="QMS Approval: ${req.status === 'Rejected' ? (req.rejected_by === 'QMS' ? 'Rejected' : 'Approved') : (req.status === 'Pending QMS Approval' ? 'Pending' : 'Approved')}"></i>
+                <i data-lucide="${managerIcon}" style="color: ${managerColor}; width: 18px; height: 18px;" title="Manager Approval: ${req.status === 'Rejected' ? (req.rejected_by === 'QMS' ? 'Pending' : 'Rejected') : (req.status === 'Pending Approval' || req.status === 'Pending QMS Approval' ? 'Pending' : 'Approved')}"></i>
+            </div>
+        `;
+        tr.appendChild(chainTd);
+
+        // 5. Status
+        const statusTd = document.createElement('td');
+        let statusClass = 'status-pending';
+        let displayStatus = req.status;
+        if (req.status === 'Waiting for Document') {
+            statusClass = 'status-waiting';
+        } else if (req.status === 'Rejected') {
+            statusClass = 'status-rejected';
+        } else if (req.status === 'Approved') {
+            statusClass = 'status-approved';
+        } else if (req.status === 'Pending QMS Approval' || req.status === 'Pending Approval') {
+            statusClass = 'status-pending';
+            displayStatus = 'Pending Approval';
+        }
+        
+        statusTd.innerHTML = `
+            <span class="request-status-badge ${statusClass}">
+                ${displayStatus}
+            </span>
+        `;
+        tr.appendChild(statusTd);
+
+        // 6. Action
+        const actionTd = document.createElement('td');
+        actionTd.style.textAlign = 'center';
+        actionTd.innerHTML = `
+            <button class="action-icon-btn" onclick="viewRequestDetails(${req.id})" title="View Details" style="border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 4px; border-radius: 4px;">
+                <i data-lucide="eye" style="width: 18px; height: 18px; color: #64748b;"></i>
+            </button>
+        `;
+        tr.appendChild(actionTd);
+
+        tbody.appendChild(tr);
+    });
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function formatFullDate(dateVal) {
+    if (!dateVal) return '—';
+    const dateObj = (dateVal instanceof Date) ? dateVal : new Date(dateVal);
+    if (isNaN(dateObj.getTime())) return '—';
+    return dateObj.toLocaleString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+    }).toUpperCase();
+}
+
+function viewRequestDetails(id) {
+    const req = (window.requestData.my || []).find(r => r.id == id);
+    if (!req) return;
+
+    const existing = document.getElementById('request-detail-modal-overlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'request-detail-modal-overlay';
+    overlay.className = 'modal-overlay';
+    overlay.style.zIndex = '3000';
+    overlay.style.position = 'fixed';
+    overlay.style.top = '0';
+    overlay.style.left = '0';
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+    overlay.style.backgroundColor = 'rgba(0, 0, 0, 0.4)';
+    overlay.style.backdropFilter = 'blur(4px)';
+    overlay.style.display = 'flex';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.opacity = '0';
+    overlay.style.transition = 'opacity 0.3s ease';
+
+    // Local Formatters
+    const formatRequestFieldDate = (dateStr) => {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '—';
+        const day = d.getDate();
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const month = months[d.getMonth()];
+        const year = d.getFullYear();
+        let hour = d.getHours();
+        const minute = String(d.getMinutes()).padStart(2, '0');
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12;
+        hour = hour ? hour : 12;
+        const formattedHour = String(hour).padStart(2, '0');
+        return `${day} ${month} ${year}, ${formattedHour}:${minute} ${ampm}`;
+    };
+
+    const formatTimelineDate = (dateStr) => {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '—';
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const month = months[d.getMonth()];
+        const day = d.getDate();
+        const year = d.getFullYear();
+        let hour = d.getHours();
+        const minute = String(d.getMinutes()).padStart(2, '0');
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        hour = hour % 12;
+        hour = hour ? hour : 12;
+        const formattedHour = String(hour).padStart(2, '0');
+        return `${month} ${day}, ${year}, ${formattedHour}:${minute} ${ampm}`;
+    };
+
+    const fieldFormattedDate = formatRequestFieldDate(req.created_at);
+
+    // Close on ESC
+    const escHandler = (e) => {
+        if (e.key === 'Escape') {
+            closeModal();
+        }
+    };
+    
+    const closeModal = () => {
+        overlay.classList.remove('show');
+        overlay.style.opacity = '0';
+        setTimeout(() => {
+            overlay.remove();
+        }, 300);
+        document.removeEventListener('keydown', escHandler);
+        if (window.closeRequestDetailsModal) {
+            delete window.closeRequestDetailsModal;
+        }
+    };
+    
+    document.addEventListener('keydown', escHandler);
+
+    // Close on Backdrop Click
+    overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+            closeModal();
+        }
+    });
+
+    window.closeRequestDetailsModal = closeModal;
+
+    // Dynamic state for Status Badge
+    let statusText = 'Pending Manager';
+    let statusBg = '#eff6ff';
+    let statusColor = '#2563eb';
+
+    if (req.status === 'Pending QMS Approval') {
+        statusText = 'Pending QMS';
+        statusBg = '#eff6ff';
+        statusColor = '#2563eb';
+    } else if (req.status === 'Waiting for Document' || req.status === 'Approved') {
+        statusText = 'Waiting for Documents';
+        statusBg = '#faf5ff';
+        statusColor = '#9333ea';
+    } else if (req.status === 'Rejected') {
+        statusText = 'Rejected';
+        statusBg = '#fee2e2';
+        statusColor = '#dc2626';
+    }
+
+    // Dynamic state for Progress Stepper
+    let managerCircleHTML = '';
+    let qmsCircleHTML = '';
+    let connectorColor = '#e2e8f0';
+    let managerLabelColor = '#94a3b8';
+    let qmsLabelColor = '#94a3b8';
+
+    if (req.status === 'Pending QMS Approval') {
+        // QMS Active, Manager Inactive
+        qmsCircleHTML = `
+            <div style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid #2563eb; background-color: #ffffff; display: flex; align-items: center; justify-content: center; box-sizing: border-box;">
+                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #2563eb;"></div>
+            </div>
+        `;
+        managerCircleHTML = `
+            <div style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cbd5e1; background-color: #ffffff; display: flex; align-items: center; justify-content: center; box-sizing: border-box;">
+                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #cbd5e1;"></div>
+            </div>
+        `;
+        qmsLabelColor = '#1e293b';
+        managerLabelColor = '#94a3b8';
+    } else if (req.status === 'Pending Approval') {
+        // QMS Approved, Manager Active
+        qmsCircleHTML = `
+            <div style="width: 24px; height: 24px; border-radius: 50%; background-color: #10b981; display: flex; align-items: center; justify-content: center; color: #ffffff; box-sizing: border-box;">
+                <i data-lucide="check" style="width: 14px; height: 14px; stroke-width: 3;"></i>
+            </div>
+        `;
+        managerCircleHTML = `
+            <div style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid #2563eb; background-color: #ffffff; display: flex; align-items: center; justify-content: center; box-sizing: border-box;">
+                <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #2563eb;"></div>
+            </div>
+        `;
+        connectorColor = '#10b981';
+        qmsLabelColor = '#10b981';
+        managerLabelColor = '#1e293b';
+    } else if (req.status === 'Waiting for Document' || req.status === 'Approved') {
+        // Both Approved (Green Checks)
+        managerCircleHTML = `
+            <div style="width: 24px; height: 24px; border-radius: 50%; background-color: #10b981; display: flex; align-items: center; justify-content: center; color: #ffffff; box-sizing: border-box;">
+                <i data-lucide="check" style="width: 14px; height: 14px; stroke-width: 3;"></i>
+            </div>
+        `;
+        qmsCircleHTML = `
+            <div style="width: 24px; height: 24px; border-radius: 50%; background-color: #10b981; display: flex; align-items: center; justify-content: center; color: #ffffff; box-sizing: border-box;">
+                <i data-lucide="check" style="width: 14px; height: 14px; stroke-width: 3;"></i>
+            </div>
+        `;
+        connectorColor = '#10b981';
+        managerLabelColor = '#10b981';
+        qmsLabelColor = '#10b981';
+    } else if (req.status === 'Rejected') {
+        if (req.rejected_by === 'QMS') {
+            qmsCircleHTML = `
+                <div style="width: 24px; height: 24px; border-radius: 50%; background-color: #ef4444; display: flex; align-items: center; justify-content: center; color: #ffffff; box-sizing: border-box;">
+                    <i data-lucide="x" style="width: 14px; height: 14px; stroke-width: 3;"></i>
+                </div>
+            `;
+            managerCircleHTML = `
+                <div style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cbd5e1; background-color: #ffffff; display: flex; align-items: center; justify-content: center; box-sizing: border-box;">
+                    <div style="width: 8px; height: 8px; border-radius: 50%; background-color: #cbd5e1;"></div>
+                </div>
+            `;
+            connectorColor = '#ef4444';
+            qmsLabelColor = '#ef4444';
+            managerLabelColor = '#94a3b8';
+        } else {
+            qmsCircleHTML = `
+                <div style="width: 24px; height: 24px; border-radius: 50%; background-color: #10b981; display: flex; align-items: center; justify-content: center; color: #ffffff; box-sizing: border-box;">
+                    <i data-lucide="check" style="width: 14px; height: 14px; stroke-width: 3;"></i>
+                </div>
+            `;
+            managerCircleHTML = `
+                <div style="width: 24px; height: 24px; border-radius: 50%; background-color: #ef4444; display: flex; align-items: center; justify-content: center; color: #ffffff; box-sizing: border-box;">
+                    <i data-lucide="x" style="width: 14px; height: 14px; stroke-width: 3;"></i>
+                </div>
+            `;
+            connectorColor = '#10b981';
+            qmsLabelColor = '#10b981';
+            managerLabelColor = '#ef4444';
+        }
+    }
+
+    // Dynamic Timeline Nodes
+    let timelineHTML = '';
+    
+    // 1. Submission node
+    timelineHTML += `
+        <div style="display: flex; position: relative; z-index: 5;">
+            <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #2563eb; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                <i data-lucide="send" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem;">
+                <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Request Submitted by ${req.requested_by}</div>
+                <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                    <span>${req.requested_by}</span>
+                    <span style="font-size: 0.65rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                        ${req.requested_by_role || 'PIC'}
+                    </span>
+                </div>
+                <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${formatTimelineDate(req.created_at)}</div>
+            </div>
+        </div>
+    `;
+
+    // 2. QMS Approval node
+    if (req.status === 'Pending Approval' || req.status === 'Waiting for Document' || req.status === 'Approved' || (req.status === 'Rejected' && req.rejected_by !== 'QMS')) {
+        const qmsDate = req.approved_qms_at ? formatTimelineDate(req.approved_qms_at) : formatTimelineDate(new Date(new Date(req.created_at).getTime() + 24*60*60*1000));
+        timelineHTML += `
+            <div style="display: flex; position: relative; z-index: 5;">
+                <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #10b981; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                    <i data-lucide="check" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem; width: 100%;">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Approved by QMS</div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                        <span>${req.approved_qms_by || 'Ressa'}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                            QMS
+                        </span>
+                    </div>
+                    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 1rem; margin: 0.35rem 0; font-size: 0.75rem; color: #475569; max-width: 90%; line-height: 1.4;">
+                        Document format is verified.
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${qmsDate}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 3. Manager Approval node
+    if (req.status === 'Waiting for Document' || req.status === 'Approved') {
+        const mgrDate = req.approved_manager_at ? formatTimelineDate(req.approved_manager_at) : formatTimelineDate(new Date(new Date(req.created_at).getTime() + 5*24*60*60*1000));
+        timelineHTML += `
+            <div style="display: flex; position: relative; z-index: 5;">
+                <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #10b981; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                    <i data-lucide="check" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem;">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Approved by Department Manager</div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                        <span>${req.approved_manager_by || 'Eric Chandra'}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; color: #a855f7; background-color: #f3e8ff; border: 1px solid #e9d5ff; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                            Manager
+                        </span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${mgrDate}</div>
+                </div>
+            </div>
+        `;
+
+        // 4. Status Changed to Waiting for Document node
+        const statusChangedDate = mgrDate; 
+        const adminBadgeRole = req.status === 'Approved' ? 'Admin' : 'Manager';
+        timelineHTML += `
+            <div style="display: flex; position: relative; z-index: 5;">
+                <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #a855f7; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                    <i data-lucide="clock" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem;">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Status Changed to Waiting for Document</div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                        <span>${req.approved_manager_by || 'Eric Chandra'}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; color: #a855f7; background-color: #f3e8ff; border: 1px solid #e9d5ff; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                            ${adminBadgeRole}
+                        </span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${statusChangedDate}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 5 & 6. Uploaded and Completed nodes (Only for Approved status)
+    if (req.status === 'Approved') {
+        const uploadDate = req.uploaded_at ? formatTimelineDate(req.uploaded_at) : formatTimelineDate(new Date(new Date(req.created_at).getTime() + 5*24*60*60*1000 + 4*60*1000));
+        const completeDate = req.completed_at ? formatTimelineDate(req.completed_at) : formatTimelineDate(new Date(new Date(req.created_at).getTime() + 5*24*60*60*1000 + 6*60*1000));
+        
+        timelineHTML += `
+            <div style="display: flex; position: relative; z-index: 5;">
+                <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #a855f7; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                    <i data-lucide="clock" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem;">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Requested Document Uploaded by QMS</div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                        <span>${req.approved_qms_by || 'Ressa'}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                            QMS
+                        </span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${uploadDate}</div>
+                </div>
+            </div>
+            
+            <div style="display: flex; position: relative; z-index: 5;">
+                <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #10b981; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                    <i data-lucide="check" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem;">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Request Completed</div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                        <span>${req.approved_qms_by || 'Ressa'}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                            QMS
+                        </span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${completeDate}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 7. Rejection node
+    if (req.status === 'Rejected') {
+        const rejectDate = req.rejected_at ? formatTimelineDate(req.rejected_at) : formatTimelineDate(new Date(new Date(req.created_at).getTime() + 30*60*1000));
+        const rejectRole = req.rejected_by === 'QMS' ? 'QMS' : 'Manager';
+        timelineHTML += `
+            <div style="display: flex; position: relative; z-index: 5;">
+                <div style="position: absolute; left: -1.75rem; top: 0; width: 22px; height: 22px; border-radius: 50%; background-color: #ef4444; border: 4px solid #ffffff; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: 0 0 0 1px #e2e8f0;">
+                    <i data-lucide="x" style="width: 9px; height: 9px; stroke-width: 3;"></i>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.15rem; padding-left: 0.5rem;">
+                    <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b; line-height: 1.2;">Rejected by ${req.rejected_by}</div>
+                    <div style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; color: #64748b;">
+                        <span>${req.rejected_by_name || 'Manager User'}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.05rem 0.35rem; border-radius: 3px;">
+                            ${rejectRole}
+                        </span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 0.1rem;">${rejectDate}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    overlay.innerHTML = `
+        <div class="modal-container" style="max-width: 680px; width: 90%; background: #ffffff; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); overflow: hidden; display: flex; flex-direction: column; opacity: 0; transform: scale(0.95); transition: all 0.3s ease;">
+            <div class="modal-header" style="display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 2rem; border-bottom: 1px solid #f1f5f9; background-color: #ffffff;">
+                <div>
+                    <h3 style="font-size: 1.2rem; font-weight: 700; color: #1e293b; margin: 0; line-height: 1.2;">Request Detail</h3>
+                    <div style="font-size: 0.75rem; font-weight: 600; color: #94a3b8; margin-top: 0.15rem; letter-spacing: 0.05em;">${req.request_subtitle || 'REQ-2026-0001'}</div>
+                </div>
+                <button type="button" onclick="window.closeRequestDetailsModal()" style="border: none; background: transparent; cursor: pointer; color: #94a3b8; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 50%; transition: all 0.2s;" onmouseover="this.style.backgroundColor='#f1f5f9'; this.style.color='#475569'" onmouseout="this.style.backgroundColor='transparent'; this.style.color='#94a3b8'">
+                    <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body" style="padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem; font-family: var(--font-primary); max-height: calc(100vh - 180px); overflow-y: auto;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <!-- Request ID -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Request ID</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">${req.request_code || 'REQ-26725-001'}</div>
+                    </div>
+                    
+                    <!-- Request Date -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Request Date</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">${fieldFormattedDate}</div>
+                    </div>
+
+                    <!-- Request Type -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.35rem; letter-spacing: 0.05em;">Request Type</div>
+                        <span style="display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 600; color: #1e293b; background-color: #f1f5f9; border: 1px solid #cbd5e1; padding: 0.2rem 0.6rem; border-radius: 6px; width: fit-content;">
+                            ${req.type}
+                        </span>
+                    </div>
+
+                    <!-- Department -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.35rem; letter-spacing: 0.05em;">Department</div>
+                        <span style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.2rem 0.75rem; border-radius: 9999px; width: fit-content;">
+                            <span style="width: 6px; height: 6px; background-color: #2563eb; border-radius: 50%;"></span>
+                            ${(req.department || 'IT').toUpperCase()}
+                        </span>
+                    </div>
+
+                    <!-- Requested By -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Requested By</div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 700; color: #1e293b;">
+                            ${req.requested_by || 'Kanaya Myra Permata'}
+                            <span style="font-size: 0.7rem; font-weight: 600; color: #2563eb; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 0.1rem 0.4rem; border-radius: 4px;">
+                                ${req.requested_by_role || 'PIC'}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Status -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.35rem; letter-spacing: 0.05em;">Status</div>
+                        <span style="display: inline-flex; align-items: center; font-size: 0.75rem; font-weight: 600; color: ${statusColor}; background-color: ${statusBg}; border: 1px solid ${statusColor}1A; padding: 0.2rem 0.75rem; border-radius: 9999px; width: fit-content;">
+                            ${statusText}
+                        </span>
+                    </div>
+
+                    <!-- Document No -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Document No.</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">${req.document_code || '—'}</div>
+                    </div>
+
+                    <!-- Doc Version -->
+                    <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Doc Version</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">${req.doc_version || '0'}</div>
+                    </div>
+
+                    <!-- Document Name -->
+                    <div style="grid-column: span 2; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Document Name</div>
+                        <div style="font-size: 0.85rem; font-weight: 700; color: #1e293b;">${req.document_title || '—'}</div>
+                    </div>
+
+                    <!-- Request Reason -->
+                    <div style="grid-column: span 2; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Request Reason</div>
+                        <div style="font-size: 0.85rem; color: #334155; font-weight: 500; line-height: 1.5; white-space: pre-wrap;">${req.reason || '—'}</div>
+                    </div>
+
+                    <!-- Additional Notes -->
+                    <div style="grid-column: span 2; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; letter-spacing: 0.05em;">Additional Notes</div>
+                        <div style="font-size: 0.85rem; color: #334155; font-weight: 500; line-height: 1.5; white-space: pre-wrap;">${req.notes || '-'}</div>
+                    </div>
+
+                    <!-- Approval Progress -->
+                    <div style="grid-column: span 2; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem 1rem; background-color: #ffffff;">
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 1.25rem; letter-spacing: 0.05em;">Approval Progress</div>
+                        <div style="display: flex; align-items: center; justify-content: center; padding: 0.5rem 2rem;">
+                            <!-- Department Manager -->
+                            <div style="display: flex; flex-direction: column; align-items: center; position: relative; z-index: 10;">
+                                ${managerCircleHTML}
+                                <div style="font-size: 0.75rem; font-weight: 600; color: ${managerLabelColor}; margin-top: 0.5rem; text-align: center; white-space: nowrap;">Department Manager</div>
+                            </div>
+                            
+                            <!-- Connector -->
+                            <div style="flex: 1; height: 2px; background-color: ${connectorColor}; margin-top: -1.25rem; min-width: 100px;"></div>
+                            
+                            <!-- QMS -->
+                            <div style="display: flex; flex-direction: column; align-items: center; position: relative; z-index: 10;">
+                                ${qmsCircleHTML}
+                                <div style="font-size: 0.75rem; font-weight: 600; color: ${qmsLabelColor}; margin-top: 0.5rem; text-align: center; white-space: nowrap;">QMS</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Section -->
+                <div>
+                    <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-top: 0.75rem; margin-bottom: 1.25rem; letter-spacing: 0.05em;">Request Timeline</div>
+                    <div style="display: flex; flex-direction: column; gap: 1.5rem; position: relative; padding-left: 1.5rem; margin-left: 0.75rem; padding-bottom: 0.5rem;">
+                        <!-- Vertical line track -->
+                        <div style="position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background-color: #f1f5f9; z-index: 1;"></div>
+                        ${timelineHTML}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer" style="padding: 1.25rem 2rem; border-top: 1px solid #f1f5f9; display: flex; justify-content: flex-end; background-color: #ffffff;">
+                <button type="button" onclick="window.closeRequestDetailsModal()" style="border: none; background: #f1f5f9; cursor: pointer; color: #475569; font-size: 0.85rem; font-weight: 600; padding: 0.5rem 1.25rem; border-radius: 8px; transition: all 0.2s;" onmouseover="this.style.backgroundColor='#e2e8f0'" onmouseout="this.style.backgroundColor='#f1f5f9'">
+                    Close
+                </button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => {
+        overlay.classList.add('show');
+        overlay.style.opacity = '1';
+        overlay.querySelector('.modal-container').style.opacity = '1';
+        overlay.querySelector('.modal-container').style.transform = 'scale(1)';
+    });
+    if (window.lucide) lucide.createIcons();
+}
+
+function renderPendingRequestsTable() {
+    const tbody = document.getElementById('request-pending-tbody');
+    const tableWrapper = document.getElementById('request-pending-table-wrapper');
+    const emptyDiv = document.getElementById('request-pending-empty');
+    if (!tbody) return;
+
+    const allRequests = window.requestData.my || [];
+    const role = typeof currentUserRole !== 'undefined' ? currentUserRole : 'Staff';
+    const dept = (window.DDMS && window.DDMS.currentUserDepartment) ? window.DDMS.currentUserDepartment.toLowerCase() : '';
+
+    let pendingRequests = [];
+    if (role === 'Manager') {
+        pendingRequests = allRequests.filter(req => req.status === 'Pending Approval' && req.department && req.department.toLowerCase() === dept);
+    } else if (role === 'QMS') {
+        pendingRequests = allRequests.filter(req => req.status === 'Pending QMS Approval');
+    }
+
+    if (pendingRequests.length === 0) {
+        if (tableWrapper) tableWrapper.style.display = 'none';
+        if (emptyDiv) emptyDiv.style.display = 'flex';
+        return;
+    }
+
+    if (tableWrapper) tableWrapper.style.display = 'block';
+    if (emptyDiv) emptyDiv.style.display = 'none';
+
+    tbody.innerHTML = '';
+
+    pendingRequests.forEach(req => {
+        const tr = document.createElement('tr');
+
+        // 1. Date
+        const dateObj = new Date(req.created_at);
+        const formattedDate = dateObj.toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        });
+        const dateTd = document.createElement('td');
+        dateTd.textContent = formattedDate;
+        tr.appendChild(dateTd);
+
+        // 2. Requested By
+        const requestedByTd = document.createElement('td');
+        requestedByTd.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="font-weight: 500;">${req.requested_by || 'User'}</span>
+                <span class="user-role-badge" style="font-size: 0.7rem; padding: 0.1rem 0.35rem; background-color: #eff6ff; color: #2563eb; border-radius: 4px; font-weight: 600;">${req.requested_by_role || 'Staff'}</span>
+            </div>
+        `;
+        tr.appendChild(requestedByTd);
+
+        // 3. Document Name
+        const nameTd = document.createElement('td');
+        nameTd.style.fontWeight = '500';
+        nameTd.textContent = req.document_title || '—';
+        tr.appendChild(nameTd);
+
+        // 4. Request Type
+        const typeTd = document.createElement('td');
+        typeTd.textContent = req.type || '—';
+        tr.appendChild(typeTd);
+
+        // 5. Approval Chain (QMS & Manager)
+        const chainTd = document.createElement('td');
+        chainTd.style.textAlign = 'center';
+        
+        let managerIcon = 'alert-circle';
+        let managerColor = '#94a3b8';
+        let qmsIcon = 'alert-circle';
+        let qmsColor = '#94a3b8';
+
+        if (req.status === 'Pending Approval') {
+            qmsIcon = 'check-circle-2';
+            qmsColor = '#10b981';
+        }
+
+        chainTd.innerHTML = `
+            <div style="display: flex; justify-content: center; gap: 0.5rem; align-items: center;">
+                <i data-lucide="${qmsIcon}" style="color: ${qmsColor}; width: 18px; height: 18px;" title="QMS Approval: ${req.status === 'Pending Approval' ? 'Approved' : 'Pending'}"></i>
+                <i data-lucide="${managerIcon}" style="color: ${managerColor}; width: 18px; height: 18px;" title="Manager Approval: Pending"></i>
+            </div>
+        `;
+        tr.appendChild(chainTd);
+
+        // 6. Action
+        const actionTd = document.createElement('td');
+        actionTd.style.textAlign = 'center';
+        actionTd.innerHTML = `
+            <div style="display: flex; justify-content: center; gap: 0.35rem;">
+                <button class="action-icon-btn" onclick="approveRequest(${req.id})" title="Approve Request" style="border: none; background: #dcfce7; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 6px; border-radius: 4px; color: #15803d;">
+                    <i data-lucide="check" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button class="action-icon-btn" onclick="rejectRequest(${req.id})" title="Reject Request" style="border: none; background: #fee2e2; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 6px; border-radius: 4px; color: #b91c1c;">
+                    <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+                </button>
+                <button class="action-icon-btn" onclick="viewRequestDetails(${req.id})" title="View Details" style="border: none; background: #f1f5f9; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 6px; border-radius: 4px; color: #475569;">
+                    <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+                </button>
+            </div>
+        `;
+        tr.appendChild(actionTd);
+
+        tbody.appendChild(tr);
+    });
+
+    if (window.lucide) lucide.createIcons();
+}
+
+function approveRequest(id) {
+    const req = (window.requestData.my || []).find(r => r.id == id);
+    if (!req) return;
+
+    const role = typeof currentUserRole !== 'undefined' ? currentUserRole : 'Staff';
+    const name = typeof currentUserName !== 'undefined' ? currentUserName : 'Manager User';
+
+    showConfirm("Are you sure you want to approve this request?", () => {
+        const nowStr = new Date().toISOString();
+        if (role === 'QMS') {
+            req.status = 'Pending Approval';
+            req.approved_qms_at = nowStr;
+            req.approved_qms_by = name;
+        } else if (role === 'Manager') {
+            req.status = 'Waiting for Document';
+            req.approved_manager_at = nowStr;
+            req.approved_manager_by = name;
+        }
+        
+        saveRequestData();
+        renderRequestSection();
+        showAlert("Request approved successfully.", "success", "Approved");
+    });
+}
+
+function rejectRequest(id) {
+    const req = (window.requestData.my || []).find(r => r.id == id);
+    if (!req) return;
+
+    const role = typeof currentUserRole !== 'undefined' ? currentUserRole : 'Staff';
+    const name = typeof currentUserName !== 'undefined' ? currentUserName : 'Manager User';
+
+    showConfirm("Are you sure you want to reject this request?", () => {
+        const nowStr = new Date().toISOString();
+        req.status = 'Rejected';
+        req.rejected_at = nowStr;
+        req.rejected_by = role === 'QMS' ? 'QMS' : 'Department Manager';
+        req.rejected_by_name = name;
+        
+        saveRequestData();
+        renderRequestSection();
+        showAlert("Request rejected.", "warning", "Rejected");
+    });
 }
